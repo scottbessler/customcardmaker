@@ -154,6 +154,20 @@ that changes behaviour, not here.
   - [ ] Later: split / adventure / flip / modal; custom templates per account (editor,
         per-account storage, the whitelist enforced on save)
 
+## Untriaged Todos
+
+- [ ] typing mana symbols in mana cost field is annoying, lets only require curly braces for disambiguation like {W/U} and {10} and reuse symbol picker (tho make it more like a popup, including for the rules text)
+- [ ] custom set symbols (upload a monochrome svg)
+- [ ] ai tool - pad image background so it can be aligned/cropped into a card better
+- [ ] set settings / overview should get its own page, this can be where we see a gallery of all cards in the set
+- [ ] editor doesnt need to show other cards in set
+- [ ] dual faced cards should just show both faces next to eachother
+- [ ] clean up edit-on-card (cant see cursor sometimes, clipping sometimes)
+- [ ] type line has type-ahead help
+- [ ] mana and rules text has a pop-up for symbols when you type `{`
+- [ ] flavor text is vertically bottom aligned (while rules is vertically top)
+- [ ] supertype / type / subtype should be a single box with type-ahead and pills and the type-ahead options go to the right field of the 3. any ambiguity here?
+
 ## Notes
 
 - **Licensing (item 2).** The Magic symbols are Wizards of the Coast's artwork.
