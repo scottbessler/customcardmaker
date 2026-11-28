@@ -7,7 +7,7 @@ import { CardFace } from "/public/card-face.js";
 import { CardSetup, FaceOptions, SideTabs } from "/public/card-dialogs.js";
 import { SAVE_DELAY_MS, choices, faceOf, fieldsFor, limits, replaceFace, sameSide, withTypeLine } from "/public/card-model.js";
 import { frameOf } from "/public/frame.js";
-import { allTemplates, isLook, resolveTemplate } from "/public/templates.js";
+import { resolveTemplate } from "/public/templates.js";
 import { Confirm, Field } from "/public/ui.js";
 
 const app = document.getElementById("app");
@@ -15,14 +15,8 @@ const setId = app.dataset.setId;
 const cardId = app.dataset.cardId;
 const aiEnabled = app.dataset.aiEnabled === "true";
 
-function Editor({ card, template, credit, onChange, onSetDefault, onCredit, artOpen, onCloseArt, artPart, orientation }) {
-  const fields = fieldsFor(card.features);
-  const has = (key) => fields.some((f) => f.key === key);
-  const missing = fields.filter((f) => f.required && !String(card[f.key] ?? "").trim()).map((f) => f.label.toLowerCase());
-  // Only a look can be a set's default (the server checks the same rule), so the
-  // button that makes this card's template the set's is off for a layout.
-  const chosen = card.template ? allTemplates().find((t) => t.id === card.template) : null;
-  const mayDefault = Boolean(chosen && isLook(chosen) && card.template !== template);
+/** The art of the face being edited: upload, search, crop, whole-card picture. Opened from the card or its tools. */
+function ArtDialog({ card, credit, onChange, onCredit, artOpen, onCloseArt, artPart, orientation }) {
   const artDialog = useRef(null);
   useEffect(() => {
     if (artOpen) artDialog.current.showModal();
@@ -68,35 +62,7 @@ function Editor({ card, template, credit, onChange, onSetDefault, onCredit, artO
   const zoom = card.art_zoom ?? 100;
   const [artX, artY] = card.art_position ?? [50, 50];
 
-  return html`<form class="panel card-form" onSubmit=${(e) => e.preventDefault()}>
-    <fieldset class="form-section">
-      <legend>Card</legend>
-      <p class=${`muted missing${missing.length ? "" : " done"}`} role="status">${missing.length ? `To finish this card: ${missing.join(", ")}.` : "Every required field is filled in."}</p>
-      <p class="muted on-card-hint">Type straight onto the card. Typing { opens the symbols; the bar under the rules text has bold, italic, underline and reminder text.</p>
-      ${card.features.includes("loyalty")
-        ? html`<p class="muted layout-hint">One ability per line: +1: Draw a card. A line with no cost, or starting with a colon, is a static ability.</p>`
-        : card.template === "saga"
-        ? html`<p class="muted layout-hint">Reminder text first, then one line per chapter: I: Draw a card. II, III: Gain 2 life.</p>`
-        : null}
-    </fieldset>
-
-    <fieldset class="form-section frame-section">
-      <legend>Frame</legend>
-      <fieldset class="tints">
-        <legend>Colour</legend>
-        ${[["", "Auto"], ...choices.frames].map(([id, label]) => html`<label class=${`tint-option tint-${id || "auto"}`}>
-          <input type="radio" name="frame" value=${id} checked=${card.frame === id} onChange=${() => onChange({ ...card, frame: id })} />
-          <i class=${`tint-chip mtg-card frame-${id || frameOf({ ...card, frame: "" })}`}></i>${label}${id === "" ? html` <small>(${choices.frames.find(([f]) => f === frameOf({ ...card, frame: "" }))?.[1]})</small>` : null}
-        </label>`)}
-      </fieldset>
-      <button type="button" class="quiet set-default-template" disabled=${!mayDefault} onClick=${() => onSetDefault(card.template)}>Use this look for every card in the set</button>
-    </fieldset>
-
-    ${aiEnabled && has("rules_text") ? html`<fieldset class="form-section">
-      <legend>Tools</legend>
-      <${RulesCleanup} text=${card.rules_text} onApply=${(rules_text) => onChange({ ...card, rules_text })} />
-    </fieldset>` : null}
-  </form>
+  return html`
     <dialog ref=${artDialog} class="confirm-dialog art-dialog" data-orientation=${orientation} aria-labelledby="art-title"
       onCancel=${(e) => { e.preventDefault(); if (!uploading) closeArt(); }}>
       <div>
@@ -164,6 +130,27 @@ function Editor({ card, template, credit, onChange, onSetDefault, onCredit, artO
 /** Where the editor's own links go; the card being edited is saved first. */
 const cardUrl = (id) => `/sets/${setId}/cards/${id}`;
 
+/** The frame colour: Auto follows the mana cost, or any of the nine. Each choice is applied as it is made. */
+function FrameDialog({ card, onChange, onClose }) {
+  const ref = useRef(null);
+  useEffect(() => { ref.current.showModal(); }, []);
+  const close = () => { ref.current.close(); onClose(); };
+  const auto = frameOf({ ...card, frame: "" });
+  return html`<dialog ref=${ref} class="confirm-dialog frame-dialog" aria-labelledby="frame-title" onCancel=${(event) => { event.preventDefault(); close(); }}>
+    <div>
+      <h2 id="frame-title">Frame</h2>
+      <fieldset class="tints">
+        <legend>Colour</legend>
+        ${[["", "Auto"], ...choices.frames].map(([id, label]) => html`<label class=${`tint-option tint-${id || "auto"}`}>
+          <input type="radio" name="frame" value=${id} checked=${card.frame === id} onChange=${() => onChange({ ...card, frame: id })} />
+          <i class=${`tint-chip mtg-card frame-${id || auto}`}></i>${label}${id === "" ? html` <small>(${choices.frames.find(([f]) => f === auto)?.[1]})</small>` : null}
+        </label>`)}
+      </fieldset>
+      <footer><button type="button" class="frame-done" onClick=${close}>Done</button></footer>
+    </div>
+  </dialog>`;
+}
+
 function EditorPage() {
   const [detail, setDetail] = useState(null);
   // Which face of the card the form is editing: [] its front, ["back"], or one of their halves.
@@ -171,6 +158,7 @@ function EditorPage() {
   const [setup, setSetup] = useState(null);
   const [faceOptions, setFaceOptions] = useState(null);
   const [artOpen, setArtOpen] = useState(false);
+  const [frameOpen, setFrameOpen] = useState(false);
   const [textEdit, setTextEdit] = useState(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -252,16 +240,6 @@ function EditorPage() {
     }
   }
 
-  async function patchSet(patch) {
-    try {
-      const set = await api("PATCH", `/api/sets/${setId}`, patch);
-      setDetail((d) => ({ ...d, set }));
-      setError("");
-    } catch (e) {
-      setError(e.message);
-    }
-  }
-
   if (!detail) return html`<p class="error" role="alert">${error}</p>`;
   const { set, cards } = detail;
   const index = cards.findIndex((c) => c.id === cardId);
@@ -269,6 +247,8 @@ function EditorPage() {
   if (!current) return html`<p class="error" role="alert">There is no such card.</p>`;
   const [before, after] = [cards[index - 1], cards[index + 1]];
   const editing = faceOf(current.card, side) ?? current.card;
+  // What the face being edited still needs; the fields themselves are on the card.
+  const missing = fieldsFor(editing.features).filter((f) => f.required && !String(editing[f.key] ?? "").trim()).map((f) => f.label.toLowerCase());
   // A double-faced card is drawn front and back side by side; `root` is the face the form is on,
   // and so the one whose template says where art and text go.
   const root = side[0] === "back" && current.card.back ? ["back"] : [];
@@ -322,11 +302,12 @@ function EditorPage() {
   return html`
     <nav class="crumbs" aria-label="Where you are">
       <a class="back-to-set" ...${link(`/sets/${setId}`)}>← ${set.name}</a>
-      <span class="muted">${set.code} · card ${current.position} of ${cards.length}</span>
+      <span class="muted crumb-where">${set.code} · card ${current.position} of ${cards.length}</span>
       <span class="crumb-step">
         ${before ? html`<a class="quiet prev-card" rel="prev" ...${link(cardUrl(before.id))}>Previous</a>` : null}
         ${after ? html`<a class="quiet next-card" rel="next" ...${link(cardUrl(after.id))}>Next</a>` : null}
       </span>
+      <p class="muted missing" role="status">${missing.length ? `Needs ${missing.join(", ")}` : ""}</p>
       <p class="save-state" role="status">${status}</p>
     </nav>
     <p class="error" role="alert">${error}</p>
@@ -341,33 +322,38 @@ function EditorPage() {
               onArt=${(half) => openArt(half ? [...base, "half"] : base)} editPart=${editPartOf(base)} />
           </div>`)}
         </div>
-        <div class="stage-actions">
-          <button type="button" class="quiet duplicate-card" onClick=${() => duplicate(current.card)}>Duplicate</button>
-          <button type="button" class="quiet danger-quiet delete-card" onClick=${() => setConfirming("card")}>Delete</button>
-        </div>
-      </div>
-      <div class="editing">
-        <div class="faces">
+        <div class="card-tools">
           <${SideTabs} card=${current.card} side=${side} onSide=${setSide} />
-          <button type="button" class="quiet edit-structure" onClick=${() => setSetup({ initial: current.card, id: current.id })}>Card setup</button>
-          <button type="button" class="quiet edit-template" onClick=${() => setFaceOptions({ initial: current.card, initialSide: side, id: current.id })}>Template and fields</button>
-          ${hasArtControl ? null : html`<button type="button" class="quiet" onClick=${() => openArt(side)}>Edit art</button>`}
+          <div class="tool-buttons">
+            <button type="button" class="quiet edit-structure" onClick=${() => setSetup({ initial: current.card, id: current.id })}>Card setup</button>
+            <button type="button" class="quiet edit-template" onClick=${() => setFaceOptions({ initial: current.card, initialSide: side, id: current.id })}>Template and fields</button>
+            <button type="button" class="quiet edit-frame" onClick=${() => setFrameOpen(true)}>Frame</button>
+            ${hasArtControl ? null : html`<button type="button" class="quiet" onClick=${() => openArt(side)}>Edit art</button>`}
+            <button type="button" class="quiet duplicate-card" onClick=${() => duplicate(current.card)}>Duplicate</button>
+            <button type="button" class="quiet danger-quiet delete-card" onClick=${() => setConfirming("card")}>Delete</button>
+          </div>
+          ${aiEnabled && fieldsFor(editing.features).some((f) => f.key === "rules_text")
+            ? html`<${RulesCleanup} text=${editing.rules_text} onApply=${(rules_text) => edit(current.id, replaceFace(current.card, side, { ...editing, rules_text }))} />` : null}
+          ${editing.features.includes("loyalty")
+            ? html`<p class="muted layout-hint">One ability per line: +1: Draw a card. A line with no cost, or starting with a colon, is a static ability.</p>`
+            : editing.template === "saga" || current.card.template === "saga"
+            ? html`<p class="muted layout-hint">Reminder text first, then one line per chapter: I: Draw a card. II, III: Gain 2 life.</p>`
+            : null}
         </div>
-        <${Editor}
-          key=${`${current.id}-${side}`}
-          card=${editing}
-          template=${set.default_template}
-          credit=${credits[editing?.art]}
-          onChange=${(card) => edit(current.id, replaceFace(current.card, side, card))}
-          artOpen=${artOpen}
-          orientation=${layout.orientation}
-          artPart=${scan ? undefined : artPart}
-          onCloseArt=${() => setArtOpen(false)}
-          onSetDefault=${(default_template) => patchSet({ default_template })}
-          onCredit=${(id, credit) => setCredits((now) => ({ ...now, [id]: credit }))}
-        />
       </div>
+      <${ArtDialog}
+        key=${`${current.id}-${side}`}
+        card=${editing}
+        credit=${credits[editing?.art]}
+        onChange=${(card) => edit(current.id, replaceFace(current.card, side, card))}
+        artOpen=${artOpen}
+        orientation=${layout.orientation}
+        artPart=${scan ? undefined : artPart}
+        onCloseArt=${() => setArtOpen(false)}
+        onCredit=${(id, credit) => setCredits((now) => ({ ...now, [id]: credit }))}
+      />
     </section>
+    ${frameOpen ? html`<${FrameDialog} card=${editing} onChange=${(card) => edit(current.id, replaceFace(current.card, side, card))} onClose=${() => setFrameOpen(false)} />` : null}
 
     ${faceOptions ? html`<${FaceOptions} ...${faceOptions} template=${set.default_template} symbol=${set.symbol} symbolSvg=${set.symbol_svg}
       onCancel=${() => setFaceOptions(null)} onApply=${(card) => edit(faceOptions.id, card)} />` : null}

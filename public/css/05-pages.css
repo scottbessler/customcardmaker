@@ -148,10 +148,15 @@
 .preview-face{min-width:0;border-radius:4.8% / 3.4%}
 /* Both faces are on show, so the form gets the width under them and the face it is editing is ringed. */
 .creator-double .preview{width:min(100%,46rem)}
-.creator-double .editing{width:min(100%,48rem);justify-self:center}
 .creator-double .preview-face.is-current{outline:2px solid var(--gold-hi);outline-offset:4px}
-.stage-actions{display:flex;gap:var(--space-8)}
-.card-form{display:grid;gap:var(--space-16)}
+/* The tools are under the card: its setup, template, frame and art, then duplicate and delete. */
+.card-tools{display:grid;gap:var(--space-8);justify-items:center;width:min(100%,24rem)}
+.creator-double .card-tools{width:min(100%,46rem)}
+.tool-buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--space-8)}
+.card-tools .faces{justify-content:center}
+.card-tools .ai-tool,.card-tools .ai-review{width:100%}
+.layout-hint{margin:0;text-align:center}
+.crumbs .missing{margin:0;font-size:var(--text-small)}
 .form-section{display:grid;gap:var(--space-12);min-width:0;margin:0;padding:var(--space-12);border:1px solid var(--line-1);border-radius:var(--radius-surface)}
 .form-section>legend{padding:0 var(--space-8);color:var(--gold);font-weight:700}
 .field-label{display:flex;justify-content:space-between;gap:var(--space-8)}
@@ -193,13 +198,8 @@
 .file-button:has(input:focus-visible){outline:2px solid var(--gold-hi);outline-offset:1px}
 .file-button[aria-busy=true]{opacity:.6;pointer-events:none}
 .art-hint{flex-basis:100%;margin:0;font-size:var(--text-small)}
-@media(min-width:860px){
-  .creator:not(.creator-double){grid-template-columns:24rem minmax(0,1fr);align-items:start}
-  .creator:not(.creator-double) .stage{position:sticky;top:var(--space-16)}
-}
 
-/* The Frame section of the card editor: a thumbnail of this card in each look,
-   and a chip for each frame colour. */
+/* Template thumbnails in each look, and a chip for each frame colour (the Frame dialog). */
 .looks,.tints{display:flex;flex-wrap:wrap;gap:var(--space-8);min-width:0;margin:0;padding:0;border:0}
 .look-option{position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--space-4);width:6.5rem;padding:var(--space-8);border:1px solid var(--line-2);border-radius:var(--radius-chip);cursor:pointer;color:var(--text-muted)}
 .look-option input,.tint-option input{position:absolute;opacity:0;width:1px;height:1px}
@@ -214,10 +214,8 @@
 .default-look{display:flex;flex-direction:row;align-items:center;gap:var(--space-8);margin-top:var(--space-12)}
 .symbol-upload{flex-wrap:wrap}
 .symbol-upload input{max-width:100%}
-.set-default-template{align-self:flex-start;margin-top:var(--space-8)}
 
 /* Double-faced cards: Front / Back tabs above the form, and a Flip under a card. */
-.editing{display:grid;gap:var(--space-12);min-width:0;align-content:start}
 .faces{display:flex;flex-wrap:wrap;gap:var(--space-8);align-items:center}
 .face-tab{min-height:2.75rem;padding:.4rem 1rem;border:1px solid var(--line-2);border-radius:var(--radius-chip);background:none;color:var(--text-muted);font:inherit;font-weight:600;cursor:pointer}
 .face-tab.chosen{border-color:var(--gold);background:var(--ink-600);color:var(--text)}
@@ -260,7 +258,6 @@
 .ai-compare img{display:block;width:100%;height:8rem;object-fit:contain}
 .ai-actions{display:flex;flex-wrap:wrap;gap:var(--space-8)}
 
-.on-card-hint{margin:0}
 /* The bar over rules and flavor, the reminder-text list, and the tabs of the symbol grid. */
 .text-toolbar{padding:var(--space-4)}
 .text-tools{display:flex;gap:var(--space-4)}

@@ -254,7 +254,7 @@ test("the name, type, stats and artist are always fields on the card, and the fo
   await Promise.all(["name", "type_main", "type_sub", "artist"].map((name) => expect(preview.locator(`input[name="${name}"]`)).toBeVisible()));
   await expect(preview.locator('select[name="rarity"]')).toHaveCount(1);
   await expect(preview.locator('input[name="power"]'), "a card with no power has no field for it").toHaveCount(0);
-  await expect(page.locator(".card-form input[name=\"name\"], .card-form textarea")).toHaveCount(0);
+  await expect(page.locator(".card-form"), "there is no form beside the card").toHaveCount(0);
   // The cost and the text box show as printed until they are touched.
   await expect(preview.locator('input[name="mana_cost"]')).toHaveCount(0);
   await expect(preview.locator('textarea[name="rules_text"]')).toHaveCount(0);
@@ -352,10 +352,11 @@ test("the editor fits a phone: nothing scrolls sideways", async ({ page }, info)
   await addCard(page);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, "the page must not scroll sideways").toBeLessThanOrEqual(0);
-  // The form stacks under the preview on a narrow screen.
-  const stage = await page.locator(".stage").boundingBox();
-  const form = await page.locator(".card-form").boundingBox();
-  expect(form!.y).toBeGreaterThan(stage!.y + stage!.height - 1);
+  // The tools are under the card, and fit the width.
+  const card = (await page.locator(".preview").boundingBox())!;
+  const tools = (await page.locator(".card-tools").boundingBox())!;
+  expect(tools.y).toBeGreaterThanOrEqual(card.y + card.height);
+  expect(tools.x + tools.width).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 
 test("editing on the card: fields are always there, the cost and text swap in, Tab walks them, Escape and clicking away end it", async ({ page }) => {
@@ -389,7 +390,7 @@ test("editing on the card: fields are always there, the cost and text swap in, T
   await rules.press("Enter");
   await rules.pressSequentially("Haste");
   await preview.getByLabel("Flavor text", { exact: true }).fill("Above the clouds.");
-  await page.locator(".missing").click();
+  await page.locator(".crumb-where").click();
   await expect(preview.locator('textarea[name="rules_text"]')).toHaveCount(0);
   await expect(preview.locator(".mtg-box")).toContainText("Above the clouds.");
   await expect(preview.locator(".mtg-rules > p")).toHaveText(["Flying", "Haste"]);
@@ -469,4 +470,27 @@ test("the set page shows every card and its settings", async ({ page }) => {
   await expect(page.locator(".creator"), "the set page is not an editor").toHaveCount(0);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, "the page must not scroll sideways").toBeLessThanOrEqual(0);
+});
+
+test("the tools are together under the card, and the frame is a dialog", async ({ page }) => {
+  await createSet(page);
+  await addCard(page);
+  const card = (await page.locator(".preview").boundingBox())!;
+  const tools = page.locator(".card-tools");
+  const box = (await tools.boundingBox())!;
+  expect(box.y, "under the card").toBeGreaterThanOrEqual(card.y + card.height);
+  await Promise.all(["Card setup", "Template and fields", "Frame", "Duplicate", "Delete"].map((name) =>
+    expect(tools.getByRole("button", { name, exact: true })).toBeVisible()));
+  await expect(page.locator(".card-form, .set-default-template")).toHaveCount(0);
+
+  await tools.getByRole("button", { name: "Frame", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Frame" });
+  await expect(dialog).toBeVisible();
+  await dialog.locator(".tint-option", { hasText: "Red" }).click();
+  await expect(page.locator(".preview .mtg-card"), "applied as it is chosen").toHaveClass(/frame-r/);
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(".save-state")).toHaveText("Saved");
+  await page.reload();
+  await expect(page.locator(".preview .mtg-card")).toHaveClass(/frame-r/);
 });

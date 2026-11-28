@@ -38,8 +38,12 @@ test("a card can be given a layout and a frame colour, and keeps them", async ({
   await option(page, "saga").click();
   await page.click(".apply-template");
   await expect(preview).toHaveClass(/lay-saga/);
+  // The frame colour is a dialog off the tools under the card, and applies as it is chosen.
+  await page.click(".edit-frame");
   await page.locator(".tint-option", { hasText: "Gold" }).click();
   await expect(preview).toHaveClass(/frame-gold/);
+  await page.click(".frame-done");
+  await expect(page.locator(".frame-dialog[open]")).toHaveCount(0);
   await expect(page.locator(".save-state")).toHaveText(/Saved/);
 
   await page.reload();
@@ -47,8 +51,10 @@ test("a card can be given a layout and a frame colour, and keeps them", async ({
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/frame-gold/);
 
   // Auto goes back to following the mana cost.
+  await page.click(".edit-frame");
   await page.locator(".tint-option.tint-auto").click();
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/frame-r/);
+  await page.click(".frame-done");
 });
 
 test("setup adds and locks required features while switching preserves shared fields", async ({ page }) => {
@@ -96,8 +102,8 @@ test("the set has one look, and a card that names its own layout keeps it", asyn
   await page.click(".apply-template");
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/lay-saga/);
   await expect(page.locator(".save-state")).toHaveText(/Saved/);
-  // A layout cannot be made the set's default, so the button is off.
-  await expect(page.locator(".set-default-template")).toBeDisabled();
+  // The set's default look is chosen in the set's settings, not from a card.
+  await expect(page.getByRole("button", { name: /every card in the set/i })).toHaveCount(0);
 
   await page.reload();
   await toSet(page);
@@ -121,8 +127,8 @@ test("a two-halved layout draws the card and its second half at once", async ({ 
   await expect(page.getByRole("dialog", { name: "Card art" })).toBeVisible();
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Card art" })).toBeHidden();
-  await expect(page.locator(".editing .face-tab.chosen")).toHaveText("Right");
-  await page.locator('.editing .face-tab:has-text("Left")').click();
+  await expect(page.locator(".card-tools .face-tab.chosen")).toHaveText("Right");
+  await page.locator('.card-tools .face-tab:has-text("Left")').click();
   const half = page.locator(".preview .mtg-name[data-part-face=half]").getByLabel("Name", { exact: true });
   await half.fill("Right Half");
   await half.press("Enter");
@@ -146,7 +152,7 @@ test("a two-halved layout draws the card and its second half at once", async ({ 
   await expect(setup.getByRole("status")).toContainText("removes");
   await setup.getByRole("button", { name: "Apply structure" }).click();
   expect(await typed()).toEqual(["Left Half"]);
-  await expect(page.locator(".editing .face-tab")).toHaveCount(0);
+  await expect(page.locator(".card-tools .face-tab")).toHaveCount(0);
 });
 
 test("Standard setup presents only the three structures and creates one face", async ({ page }) => {
@@ -160,7 +166,7 @@ test("Standard setup presents only the three structures and creates one face", a
   await setup.getByRole("button", { name: "Start editing" }).click();
   await expectEditor(page);
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/lay-modern/);
-  await expect(page.locator(".editing .face-tab")).toHaveCount(0);
+  await expect(page.locator(".card-tools .face-tab")).toHaveCount(0);
 });
 
 test("Card setup then offers a template, and only those that fit the structure chosen", async ({ page }) => {
@@ -212,7 +218,7 @@ test("a double-faced card can have a typed spell inset on each face", async ({ p
   await front.getByRole("radio", { name: "Split" }).check();
   await back.getByRole("radio", { name: "Split" }).check();
   await setup.getByRole("button", { name: "Start editing" }).click();
-  await expect(page.locator(".editing .face-tab")).toHaveText(["Front", "Front right", "Back", "Back right"]);
+  await expect(page.locator(".card-tools .face-tab")).toHaveText(["Front", "Front right", "Back", "Back right"]);
   await page.click(".edit-template");
   const options = page.getByRole("dialog", { name: "Template and fields" });
   await option(page, "omen").click();
@@ -254,6 +260,6 @@ for (const splitFace of ["Front", "Back"]) {
     await expect(page.locator('.preview-face[data-face="front"] .mtg-card')).toHaveClass(splitFace === "Front" ? /lay-split/ : /lay-modern/);
     await expect(page.locator('.preview-face[data-face="back"] .mtg-card')).toHaveClass(splitFace === "Back" ? /lay-split/ : /lay-modern/);
     await page.reload();
-    await expect(page.locator(".editing .face-tab")).toHaveCount(3);
+    await expect(page.locator(".card-tools .face-tab")).toHaveCount(3);
   });
 }

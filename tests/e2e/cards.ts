@@ -44,7 +44,7 @@ export async function openField(page: Page, name: string, within: Locator = page
 export async function fillField(page: Page, name: string, value: string, within?: Locator): Promise<void> {
   await (await openField(page, name, within)).fill(value);
   // Clicking away puts the printed text back, symbols drawn, as it is for anyone who has finished typing.
-  await page.locator(".missing").click();
+  await page.locator(".crumb-where").click();
 }
 
 /** Power and toughness from `2/3`, into the two fields they are. */
