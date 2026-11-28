@@ -54,9 +54,20 @@ export async function fillStat(page: Page, value: string, within: Locator = page
   await within.locator('input[name="toughness"]').fill(toughness);
 }
 
-/** Replaces the type line, in its two fields on the card, from a line as typed: `Legendary Creature — Elf Wizard`. */
+/** The words on the type line, as pills, in order. */
+export const typePills = (page: Page, within: Locator = page.locator(".preview")) => within.locator(".type-pill");
+
+/**
+ * Replaces the type line with a line as typed: `Legendary Creature — Elf Wizard`. The old words
+ * come off as a person takes them off, and the new line is entered in the first field, which
+ * reads it as a line and files each word where it belongs.
+ */
 export async function typeLine(page: Page, line: string, within: Locator = page.locator(".preview")): Promise<void> {
-  const [main, ...rest] = line.split(/\s*—\s*/);
-  await within.locator('input[name="type_main"]').fill(main);
-  await within.locator('input[name="type_sub"]').fill(rest.join(" — "));
+  const remove = within.locator(".type-pill .pill-remove");
+  // Each removal re-renders the rest, so they come off one at a time.
+  // oxlint-disable-next-line no-await-in-loop -- order matters
+  while (await remove.count()) await remove.first().evaluate((button: HTMLElement) => button.click());
+  const main = within.locator('input[name="type_main"]');
+  await main.fill(line);
+  await main.press("Enter");
 }

@@ -156,16 +156,6 @@
 .form-section>legend{padding:0 var(--space-8);color:var(--gold);font-weight:700}
 .field-label{display:flex;justify-content:space-between;gap:var(--space-8)}
 .count{color:var(--text-faint);font-variant-numeric:tabular-nums}
-/* The type line: one box holding a pill for each part, and the field the next is typed in. */
-.type-field{position:relative;display:grid;gap:.3rem;color:var(--text-muted);font-size:var(--text-small);font-weight:600}
-.type-box{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8);min-height:var(--control-h);padding:var(--space-4) var(--space-8);border:1px solid var(--line-2);border-radius:var(--radius-control);background:var(--ink-800);cursor:text}
-.type-box:focus-within{outline:2px solid var(--gold-hi);outline-offset:1px}
-.type-pill{display:inline-flex;align-items:center;gap:var(--space-4);padding:.15rem .3rem .15rem .65rem;border-radius:var(--radius-chip);background:var(--ink-600);border:1px solid var(--line-2);color:var(--text);font-size:var(--text-small);font-weight:600}
-.pill-supertype{border-color:var(--gold);color:var(--gold-hi)}
-.pill-type{border-color:var(--line-3)}
-.pill-remove{min-height:0;width:22px;height:22px;padding:0;border-radius:50%;background:transparent;color:var(--text-muted);font-size:var(--text-action);line-height:1}
-.type-input{flex:1 1 8rem;min-width:0;padding:.4rem .2rem;border:0;background:transparent;outline:none}
-.type-input:focus-visible{outline:none}
 /* Lists that float over the page, in the top layer, so no card or scroll box clips them. */
 .popup{position:fixed;inset:auto;margin:0;padding:var(--space-4);border:1px solid var(--line-2);border-radius:var(--radius-control);background:var(--ink-700);color:var(--text);box-shadow:0 12px 30px var(--shadow-70);overflow:auto;max-height:min(18rem,60vh);max-width:calc(100vw - 16px);font-size:var(--text-body);line-height:1.3;letter-spacing:normal;text-transform:none;font-weight:400;font-style:normal}
 .type-popup{min-width:12rem}
@@ -285,5 +275,7 @@
 .reminder-option{padding:.5rem .7rem;border-radius:var(--space-8);cursor:pointer}
 .reminder-option:hover{background:var(--ink-600);color:var(--gold-hi)}
 .symbol-tabs{display:flex;flex-wrap:wrap;gap:var(--space-4);margin-bottom:var(--space-4)}
-.symbol-tab{min-height:30px;padding:0 .7rem;background:var(--ink-800);color:var(--text-muted);border:1px solid var(--line-2);font-size:var(--text-small)}
+.symbol-tab{min-height:30px;padding:0 .55rem;background:var(--ink-800);color:var(--text-muted);border:1px solid var(--line-2);font-size:var(--text-small)}
+.symbol-backspace{min-height:30px;min-width:38px;margin-left:auto;padding:0 .4rem;background:var(--ink-800);color:var(--text);border:1px solid var(--line-2);font-size:var(--text-action)}
+.symbol-backspace:hover{border-color:var(--gold-hi)}
 .symbol-tab.active{background:var(--gold);color:var(--ink-on-gold);border-color:var(--gold)}

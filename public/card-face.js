@@ -1,9 +1,9 @@
 import { html, useLayoutEffect, useRef, useState } from "/public/vendor/htm-preact.js";
 import { artBackground, artUrl } from "/public/art.js";
-import { TextToolbar, useFieldHelp } from "/public/field-help.js";
+import { Popup, TextToolbar, useFieldHelp } from "/public/field-help.js";
 import { Mana } from "/public/mana.js";
 import { abilities, chapters, costSymbols, formatted, frameOf, reminders, rulesSize, tokenize } from "/public/frame.js";
-import { SEPARATOR_PATTERN, parseTypeLine } from "/public/types.js";
+import { SEPARATOR_PATTERN, buildTypeLine, kindOf, parseTypeLine, suggestTypes, withWord } from "/public/types.js";
 import { resolveTemplate } from "/public/templates.js";
 
 /** One line of rules text: symbols drawn, reminder text in italics, `[b]`/`[i]`/`[u]` as asked. */
@@ -73,10 +73,10 @@ function Rules({ card, as }) {
  * a cost, the text box) takes the caret as it appears and gives it up with `edit.close`.
  * `value`/`onValue` stand in when what is shown is a piece of the field (half a type line).
  */
-function Inline({ edit, name, field = name, multiline = false, placeholder, group, autofocus = false, onCaret, expose, value, onValue, label, help = name, line }) {
+function Inline({ edit, name, field = name, multiline = false, placeholder, group, autofocus = false, onCaret, expose, value, onValue, label }) {
   const ref = useRef(null);
   // A cost, rules or type line gets its symbols or completions, in a popup over the card.
-  const { bind, popup, openAt } = useFieldHelp(help, line);
+  const { bind, popup, openAt } = useFieldHelp(name);
   expose?.(openAt);
   const swapped = Boolean(group);
   useLayoutEffect(() => {
@@ -123,28 +123,102 @@ function Inline({ edit, name, field = name, multiline = false, placeholder, grou
   return html`${control}${popup}`;
 }
 
-/** The part of a type line before its dash and after it, as the two fields they are on the card. */
-const splitType = (line) => {
-  const dash = SEPARATOR_PATTERN.exec(line);
-  return dash ? { main: line.slice(0, dash.index).trimEnd(), sub: line.slice(dash.index + dash[0].length).trimStart() } : { main: line, sub: "" };
-};
-const joinType = ({ main, sub }) => (sub ? `${main} — ${sub}` : main);
-
 /**
- * The type line as two fields, card types and subtypes either side of a dash, each completing
- * its own kind of word. What was typed in each is kept as typed (a space after `Legendary` is
- * there for the next word) and only replaced when the line is changed from elsewhere.
+ * One half of the type line as pills and a field to type the next word in: `main` holds the
+ * supertypes and card types, `sub` the subtypes. What is typed is offered from the words we know
+ * for that half; picking one, or pressing Enter, makes it a pill (filed under the part it is), and
+ * Backspace in the empty field takes the last pill back. It reads and writes the one `type_line`,
+ * so the card, the pills and the set page are never different copies.
  */
-function TypeInputs({ edit }) {
+function TypeWords({ edit, part }) {
+  const main = part === "main";
   const line = edit.value("type_line");
-  const typed = useRef(splitType(line));
-  if (joinType(typed.current) !== line) typed.current = splitType(line);
-  const change = (next) => { typed.current = next; edit.change("type_line", joinType(next)); };
-  return html`<${Inline} edit=${edit} name="type_main" field="type_line" help="type_main" line=${line} label="Card type"
-      placeholder="Card type" value=${typed.current.main} onValue=${(main) => change({ ...typed.current, main })} />
-    <b class="type-dash" aria-hidden="true">—</b>
-    <${Inline} edit=${edit} name="type_sub" field="type_line" help="type_sub" line=${line} label="Subtype"
-      placeholder="Subtype" value=${typed.current.sub} onValue=${(sub) => change({ ...typed.current, sub })} />`;
+  const parts = parseTypeLine(line);
+  const words = main
+    ? [...parts.supertypes.map((name) => ["supertype", name]), ...parts.types.map((name) => ["type", name])]
+    : parts.subtypes.map((name) => ["subtype", name]);
+  const kinds = main ? ["supertype", "type"] : ["subtype"];
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(-1);
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  const input = useRef(null);
+  const options = open && query.trim() ? suggestTypes(parts, query, 40).filter(({ kind }) => kinds.includes(kind)).slice(0, 8) : [];
+
+  const commit = (next) => edit.change("type_line", buildTypeLine(next));
+  const reset = () => { setQuery(""); setActive(-1); };
+  /** A word we know goes where it belongs; one we do not goes where it was typed. */
+  const add = ({ name, kind = kindOf(name) ?? (main ? "type" : "subtype") }) => { commit(withWord(parts, name, kind)); reset(); };
+  function addTyped(text) {
+    const typed = text.trim();
+    if (!typed) return;
+    if (SEPARATOR_PATTERN.test(typed)) {
+      // A pasted line is read as a line.
+      const read = parseTypeLine(typed);
+      commit(Object.fromEntries(["supertypes", "types", "subtypes"].map((key) => [key, [...parts[key], ...read[key].filter((word) =>
+        !parts[key].some((have) => have.toLowerCase() === word.toLowerCase()))]])));
+      reset();
+    } else if (main) {
+      // Card types are single words, so several typed together are several pills.
+      commit(typed.split(/\s+/).reduce((next, word) => withWord(next, word, kindOf(word) ?? "type"), parts));
+      reset();
+    } else {
+      add({ name: typed });
+    }
+  }
+  const removeLast = () => {
+    const last = main ? (parts.types.length ? "types" : "supertypes") : "subtypes";
+    if (parts[last].length) commit({ ...parts, [last]: parts[last].slice(0, -1) });
+  };
+
+  return html`<span class=${`type-words type-words-${part}`} ref=${box} onClick=${(event) => { if (event.target === event.currentTarget) input.current?.focus(); }}>
+    ${words.map(([kind, name]) => html`<span class=${`type-pill pill-${kind}`} key=${`${kind}-${name}`}>${name}<button type="button"
+      class="pill-remove" tabindex="-1" aria-label=${`Remove ${name}`} onMouseDown=${(event) => event.preventDefault()}
+      onClick=${() => commit({ ...parts, [`${kind}s`]: parts[`${kind}s`].filter((have) => have !== name) })}>×</button></span>`)}
+    <input ref=${input} class=${`card-inline card-inline-type_${part}`} name=${`type_${part}`} role="combobox" spellcheck="false" autocomplete="off"
+      aria-label=${main ? "Card type" : "Subtype"} aria-autocomplete="list" aria-expanded=${String(options.length > 0)}
+      placeholder=${words.length ? "" : main ? "Card type" : "Subtype"} maxlength=${edit.max("type_line")} value=${query}
+      onInput=${(event) => {
+        const text = event.currentTarget.value;
+        const word = text.trimEnd();
+        // A supertype or card type is a word you can finish with a space; a subtype can have two.
+        if (main && text.endsWith(" ") && ["supertype", "type"].includes(kindOf(word) ?? "")) { add({ name: word }); return; }
+        setQuery(text);
+        setOpen(true);
+        setActive(-1);
+      }}
+      onKeyDown=${(event) => {
+        const typed = query.trim();
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          setOpen(true);
+          setActive((index) => (options.length ? (index + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length : -1));
+        } else if (event.key === "Enter" || event.key === ",") {
+          event.preventDefault();
+          if (options[active]) add(options[active]);
+          else if (typed) addTyped(typed);
+          else input.current.blur();
+        } else if (event.key === "Tab" && typed && options.length) {
+          event.preventDefault();
+          add(options[Math.max(active, 0)]);
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          if (open && options.length) setOpen(false);
+          else input.current.blur();
+        } else if (event.key === "Backspace" && !query) {
+          removeLast();
+        }
+      }}
+      onFocus=${() => edit.touch()}
+      onBlur=${() => { setOpen(false); addTyped(query); reset(); }} />
+    <${Popup} anchor=${box.current} open=${options.length > 0} class="type-popup" label="Type suggestions">
+      <ul class="type-list" role="listbox" aria-label="Type suggestions">
+        ${options.map(({ name, kind }, index) => html`<li role="option" class=${`type-option${index === active ? " active" : ""}`}
+          aria-selected=${String(index === active)} onMouseDown=${(event) => event.preventDefault()} onClick=${() => { add({ name, kind }); input.current?.focus(); }}>${name}<small>${kind}</small></li>`)}
+      </ul>
+    <//>
+  </span>`;
 }
 
 /** Power and toughness as the two fields they are, either side of a slash; loyalty and defense are one. */
@@ -212,7 +286,7 @@ function Part({ part, card, turned, marker, symbol, symbolMask, editPart }) {
   }
   if (part.tag === "plate") {
     return html`<div class="mtg-type" data-part-face=${part.face ?? undefined} style=${style}>
-      ${edit && field("type_line") ? html`<span class="type-fields"><${TypeInputs} edit=${edit} /></span>` : html`<span>${source.type_line}</span>`}
+      ${edit && field("type_line") ? html`<span class="type-fields"><${TypeWords} edit=${edit} part="main" /><b class="type-dash" aria-hidden="true">—</b><${TypeWords} edit=${edit} part="sub" /></span>` : html`<span>${source.type_line}</span>`}
       <i class="mtg-pip" data-symbol=${symbolMask ? "custom" : symbol} style=${symbolMask} aria-hidden="true"></i>
       ${edit ? html`<select class="card-rarity" name="rarity" aria-label="Rarity" value=${source.rarity} onChange=${(event) => edit.setRarity(event.currentTarget.value)}>
         ${["common", "uncommon", "rare", "mythic"].map((rarity) => html`<option value=${rarity} selected=${rarity === source.rarity}>${rarity}</option>`)}

@@ -1,4 +1,5 @@
 import { allTemplates } from "/public/templates.js";
+import { featuresFor } from "/public/types.js";
 
 // The server says how long each field may be, so no page keeps its own copy.
 export const limits = JSON.parse(document.getElementById("limits").textContent);
@@ -62,3 +63,18 @@ export function fitTemplate(card, template) {
 
 export const needsHalf = (template) => template?.requires.includes("half") ?? false;
 export const namedTemplate = (face) => allTemplates().find((template) => template.id === face.template);
+
+/**
+ * The face with a new type line, and with the features that type calls for turned on: typing
+ * Creature (or Vehicle) gives it power and toughness, Planeswalker loyalty, Battle defense. Only a
+ * type that was not on the line before turns one on, so a feature taken off by hand stays off while
+ * the line is edited around it, and a feature the card's template cannot draw is never turned on.
+ */
+export function withTypeLine(face, typeLine) {
+  const template = namedTemplate(face);
+  const before = featuresFor(face.type_line ?? "");
+  const wanted = featuresFor(typeLine).filter((id) => !before.includes(id) && !face.features.includes(id) && !template?.excludes.includes(id));
+  if (!wanted.length) return { ...face, type_line: typeLine };
+  const features = choices.features.map(({ id }) => id).filter((id) => face.features.includes(id) || wanted.includes(id));
+  return { ...face, type_line: typeLine, features };
+}
