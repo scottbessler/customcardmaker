@@ -211,7 +211,7 @@ nothing about real Magic cards.
   typed together are several pills; a pasted `Legendary Creature — Elf` is read as a line.
   Backspace in the empty field takes the last pill back, and a pill's × removes it. It reads and
   writes the one `type_line` string, and a word it does not know is kept, never dropped.
-- **B14.** Typing a type that has a stat turns that stat's feature on: Creature (or the Vehicle
+- **B16.** Typing a type that has a stat turns that stat's feature on: Creature (or the Vehicle
   subtype) gives power and toughness, Planeswalker loyalty, Battle defense (`featuresFor` in
   `public/types.js`). Only a type that was not on the line turns one on, so a feature taken off by
   hand stays off while the line is edited, and a feature the card's template cannot draw is never
