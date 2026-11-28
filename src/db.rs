@@ -84,6 +84,8 @@ const MIGRATIONS: &[&str] = &[
     "ALTER TABLE art ADD COLUMN credit TEXT;",
     // 9: a set may choose the mark printed on its cards.
     "ALTER TABLE sets ADD COLUMN symbol TEXT NOT NULL DEFAULT 'circle';",
+    // 10: a static SVG silhouette overrides the preset mark.
+    "ALTER TABLE sets ADD COLUMN symbol_svg TEXT NOT NULL DEFAULT '';",
 ];
 
 #[derive(Clone)]

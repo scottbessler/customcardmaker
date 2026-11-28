@@ -14,7 +14,7 @@ const setSymbols = JSON.parse(document.getElementById("set-symbols").textContent
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** The set's own settings. Each one is saved as soon as it is changed. */
-function Settings({ set, count, onPatch, onDelete }) {
+function Settings({ set, count, onPatch, onUpload, onDelete }) {
   return html`<section class="panel set-settings" aria-labelledby="settings-title">
     <h2 id="settings-title">Set settings</h2>
     <div class="row">
@@ -27,12 +27,16 @@ function Settings({ set, count, onPatch, onDelete }) {
           ${allTemplates().filter(isLook).map(({ id, label }) => html`<option value=${id} selected=${id === set.default_template}>${label}</option>`)}
         </select>
       </label>
-      <label class="default-look">Set symbol
+      <label class="default-look">${set.symbol_svg ? "Fallback set symbol" : "Set symbol"}
         <select name="set-symbol" value=${set.symbol} onChange=${(e) => onPatch({ symbol: e.currentTarget.value })}>
           ${setSymbols.map(([id, label]) => html`<option value=${id} selected=${id === set.symbol}>${label}</option>`)}
         </select>
       </label>
     </div>
+    <label class="default-look symbol-upload">${set.symbol_svg ? "Replace custom symbol (SVG)" : "Upload custom symbol (SVG)"}
+      <input type="file" name="set-symbol-svg" accept=".svg,image/svg+xml" onChange=${onUpload} />
+    </label>
+    ${set.symbol_svg ? html`<button type="button" class="quiet" onClick=${() => onPatch({ symbol_svg: "" })}>Remove custom symbol</button>` : null}
     <label class="public-toggle">
       <input type="checkbox" name="public" checked=${set.public} onChange=${(e) => onPatch({ public: e.currentTarget.checked })} />
       <span>Show this set in the public gallery</span>
@@ -137,6 +141,24 @@ function OverviewPage() {
     }
   }
 
+  async function uploadSymbol(event) {
+    const input = event.currentTarget;
+    const file = input.files[0];
+    if (!file) return;
+    if (file.size > 16 * 1024 || !file.size) {
+      input.value = "";
+      setError("Choose an SVG up to 16 KiB.");
+      return;
+    }
+    try {
+      await patchSet({ symbol_svg: await file.text() });
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      input.value = "";
+    }
+  }
+
   async function patchSet(patch) {
     try {
       const set = await api("PATCH", `/api/sets/${setId}`, patch);
@@ -187,10 +209,10 @@ function OverviewPage() {
         ? html`<ul class="card-grid" aria-label="Cards in this set">
             ${cards.map((c) => html`<li class=${`grid-item${bulk && picked.has(c.id) ? " picked" : ""}`} key=${c.id}>
               ${bulk
-                ? html`<${CardFace} card=${c.card} template=${set.default_template} code=${set.code} symbol=${set.symbol}
+                ? html`<${CardFace} card=${c.card} template=${set.default_template} code=${set.code} symbol=${set.symbol} symbolSvg=${set.symbol_svg}
                     number=${c.position} total=${cards.length} selected=${picked.has(c.id)} onClick=${() => togglePicked(c.id)} />`
                 : html`<a class="card-link" href=${`/sets/${setId}/cards/${c.id}`} aria-label=${`Edit ${c.card.name || "Untitled card"}`}>
-                    <${CardFace} card=${c.card} template=${set.default_template} code=${set.code} symbol=${set.symbol}
+                    <${CardFace} card=${c.card} template=${set.default_template} code=${set.code} symbol=${set.symbol} symbolSvg=${set.symbol_svg}
                       number=${c.position} total=${cards.length} />
                   </a>`}
             </li>`)}
@@ -198,7 +220,7 @@ function OverviewPage() {
         : html`<p class="muted empty">No cards yet. Add the first one.</p>`}
     </section>
 
-    <${Settings} set=${set} count=${cards.length} onPatch=${patchSet} onDelete=${() => setConfirming("set")} />
+    <${Settings} set=${set} count=${cards.length} onPatch=${patchSet} onUpload=${uploadSymbol} onDelete=${() => setConfirming("set")} />
 
     ${setup ? html`<${CardSetup} initial=${blankFace()} creating=${true} onCancel=${() => setSetup(false)} onApply=${addCard} />` : null}
     <${Confirm}

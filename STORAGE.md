@@ -19,7 +19,7 @@ Everything lives in one SQLite file, `DATA_PATH/customcardmaker.db` (default
 | Table | Holds |
 | --- | --- |
 | `users` | username (unique, case-insensitive), display name, passkeys as one JSON document |
-| `sets` | name, code, `owner_id`, `is_public`, `default_template`, timestamps |
+| `sets` | name, code, `owner_id`, `is_public`, `default_template`, preset `symbol`, optional static `symbol_svg` (up to 16 KiB), timestamps |
 | `art` | one row per image: owner, real content type, size, and (for art found on Openverse) its credit as JSON |
 | `cards` | one JSON document per card, with `set_id` and collector `position` |
 

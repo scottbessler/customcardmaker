@@ -141,7 +141,7 @@ const target = (edit) => (edit && !edit.active
  * One element of a template's body, drawn with this face's fields — or the second half's,
  * when the element says `face="half"` (the split and adventure layouts).
  */
-function Part({ part, card, turned, marker, symbol, editPart }) {
+function Part({ part, card, turned, marker, symbol, symbolMask, editPart }) {
   const style = place(part);
   const source = part.face === "half" && card.half ? card.half : card;
   const field = (name) => part.fields.find((f) => f.name === name);
@@ -159,7 +159,7 @@ function Part({ part, card, turned, marker, symbol, editPart }) {
       ${control}
     </header>`;
   }
-  if (part.tag === "plate") return html`<div class=${`mtg-type${editing}`} data-part-face=${part.face ?? undefined} style=${style} onfocusout=${onFocusOut}><span><${Slot} edit=${edit} name="type_line" placeholder="Type line">${source.type_line}<//></span><i class="mtg-pip" data-symbol=${symbol} aria-hidden="true"></i>${control}</div>`;
+  if (part.tag === "plate") return html`<div class=${`mtg-type${editing}`} data-part-face=${part.face ?? undefined} style=${style} onfocusout=${onFocusOut}><span><${Slot} edit=${edit} name="type_line" placeholder="Type line">${source.type_line}<//></span><i class="mtg-pip" data-symbol=${symbolMask ? "custom" : symbol} style=${symbolMask} aria-hidden="true"></i>${control}</div>`;
   if (part.tag === "box") {
     const rules = field("rules_text");
     const flavor = field("flavor_text");
@@ -189,7 +189,7 @@ function Part({ part, card, turned, marker, symbol, editPart }) {
  * One printed card. Its size is its container's: every measurement inside is
  * in container-width units, so it renders the same at any scale.
  */
-export function CardFace({ card: whole, flipped = false, template = "modern", code = "", symbol = "circle", number = 0, total = 0, selected = false, onClick, onArt, editPart }) {
+export function CardFace({ card: whole, flipped = false, template = "modern", code = "", symbol = "circle", symbolSvg, number = 0, total = 0, selected = false, onClick, onArt, editPart }) {
   // A double-faced card shows one face at a time; the back is a card of its own.
   const turned = flipped && whole.back;
   const card = turned ? whole.back : whole;
@@ -205,6 +205,9 @@ export function CardFace({ card: whole, flipped = false, template = "modern", co
     types.includes("Artifact") ? " treatment-artifact" : "",
   ].join("");
   const { layout, look } = resolveTemplate(card.template ? card : { ...card, template: whole.template }, template);
+  const symbolMask = symbolSvg
+    ? { maskImage: `url("data:image/svg+xml,${encodeURIComponent(symbolSvg)}")` }
+    : undefined;
   const marker = Boolean(whole.back);
   const collector = number ? `${String(number).padStart(3, "0")}${total ? `/${String(total).padStart(3, "0")}` : ""}` : "";
   const label = card.name || "Untitled card";
@@ -220,7 +223,7 @@ export function CardFace({ card: whole, flipped = false, template = "modern", co
     onClick=${onClick}
   >
     <div class="mtg-frame">
-      ${layout.body.map((part) => html`<${Part} part=${part} card=${card} turned=${turned} marker=${marker} symbol=${symbol} editPart=${editPart} />`)}
+      ${layout.body.map((part) => html`<${Part} part=${part} card=${card} turned=${turned} marker=${marker} symbol=${symbol} symbolMask=${symbolMask} editPart=${editPart} />`)}
       ${(() => {
         const edit = editPart?.(card, ["artist"], false);
         const { class: editing, onFocusOut } = editable(edit);

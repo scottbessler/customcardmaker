@@ -187,3 +187,45 @@ test("set settings change the symbol on editor and public cards", async ({ page,
   await expect(visitor.locator(".public-card .mtg-pip")).toHaveAttribute("data-symbol", "shield");
   await close();
 });
+
+test("custom set symbols persist, render publicly, and can be removed", async ({ page, browser }) => {
+  await registerUser(page);
+  const set = await setWithCards(page, "Custom symbol", ["Ash"]);
+  await page.goto(`/sets/${set.id}`);
+  await page.getByLabel("Set symbol").selectOption("shield");
+  const pip = page.locator(".card-grid .mtg-pip");
+  await expect(pip).toHaveAttribute("data-symbol", "shield");
+  const rarityColour = await pip.evaluate((node) => getComputedStyle(node).backgroundColor);
+
+  await page.getByLabel("Upload custom symbol (SVG)").setInputFiles({
+    name: "mark.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 12"><path d="M0 0h24L12 12Z"/></svg>'),
+  });
+  await expect(pip).toHaveAttribute("data-symbol", "custom");
+  await expect(pip).toHaveCSS("mask-image", /data:image\/svg\+xml/);
+  await expect(pip).toHaveCSS("background-color", rarityColour);
+
+  const invalid = await page.request.patch(`/api/sets/${set.id}`, {
+    data: { symbol_svg: '<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>' },
+  });
+  expect(invalid.status()).toBe(400);
+  await page.getByLabel("Show this set in the public gallery").check();
+  await expect(page.locator(".public-badge")).toBeVisible();
+
+  const { visitor, close } = await stranger(browser, page);
+  await visitor.goto("/gallery");
+  await expect(visitor.locator(`a[href="/gallery/${set.id}"] .mtg-pip`)).toHaveCSS("mask-image", /data:image\/svg\+xml/);
+  await visitor.goto(`/gallery/${set.id}`);
+  await expect(visitor.locator(".public-card .mtg-pip")).toHaveAttribute("data-symbol", "custom");
+  await close();
+
+  await page.reload();
+  await expect(pip).toHaveAttribute("data-symbol", "custom");
+  await page.locator(".card-link").click();
+  await expect(page.locator(".preview .mtg-pip")).toHaveCSS("mask-image", /data:image\/svg\+xml/);
+  await page.locator(".back-to-set").click();
+  await page.getByRole("button", { name: "Remove custom symbol" }).click();
+  await expect(pip).toHaveAttribute("data-symbol", "shield");
+  await expect(pip).toHaveCSS("mask-image", "none");
+});

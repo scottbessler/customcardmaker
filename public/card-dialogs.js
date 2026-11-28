@@ -134,7 +134,7 @@ export function SideTabs({ card, side, onSide }) {
   </div>`;
 }
 
-export function FaceOptions({ initial, initialSide, template, symbol, onApply, onCancel }) {
+export function FaceOptions({ initial, initialSide, template, symbol, symbolSvg, onApply, onCancel }) {
   const [draft, setDraft] = useState(initial);
   const [side, setSide] = useState(initialSide);
   const [saving, setSaving] = useState(false);
@@ -171,7 +171,7 @@ export function FaceOptions({ initial, initialSide, template, symbol, onApply, o
           const next = fitTemplate(card, t);
           return html`<label class=${`look-option${selected === t ? " chosen" : ""}`}>
             <input type="radio" name="template" value=${t.id} checked=${selected === t} onChange=${() => change(next)} />
-            <span class="look-thumb"><${CardFace} card=${{ ...cleanCard(next), art_is_card: false }} template=${template} symbol=${symbol} /></span>
+            <span class="look-thumb"><${CardFace} card=${{ ...cleanCard(next), art_is_card: false }} template=${template} symbol=${symbol} symbolSvg=${symbolSvg} /></span>
             <span class="look-name">${t.label}</span>
           </label>`;
         })}

@@ -387,7 +387,7 @@ function EditorPage() {
           ${faces.map((base) => html`<div class=${`preview-face${sameSide(root, base) ? " is-current" : ""}`} key=${base.join("")}
             data-face=${base.length ? "back" : current.card.back ? "front" : undefined}>
             <${CardFace} card=${current.card} flipped=${base.length > 0} template=${set.default_template}
-              code=${set.code} symbol=${set.symbol} number=${current.position} total=${cards.length}
+              code=${set.code} symbol=${set.symbol} symbolSvg=${set.symbol_svg} number=${current.position} total=${cards.length}
               onArt=${(half) => openArt(half ? [...base, "half"] : base)} editPart=${editPartOf(base)} />
           </div>`)}
         </div>
@@ -419,7 +419,7 @@ function EditorPage() {
       </div>
     </section>
 
-    ${faceOptions ? html`<${FaceOptions} ...${faceOptions} template=${set.default_template} symbol=${set.symbol}
+    ${faceOptions ? html`<${FaceOptions} ...${faceOptions} template=${set.default_template} symbol=${set.symbol} symbolSvg=${set.symbol_svg}
       onCancel=${() => setFaceOptions(null)} onApply=${(card) => edit(faceOptions.id, card)} />` : null}
     ${setup ? html`<${CardSetup} initial=${setup.initial} creating=${false}
       onCancel=${() => setSetup(null)} onApply=${async (card) => {

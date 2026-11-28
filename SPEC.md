@@ -93,7 +93,9 @@ nothing about real Magic cards.
   texture and highlights. Legendary adds a crown, Enchantment a luminous frame,
   Artifact a double art rim. Treatments combine and follow the card type line
   independently of frame colour. Set settings choose a rarity-coloured mark
-  shared by the editor and public gallery.
+  shared by the editor and public gallery. A custom monochrome SVG overrides
+  the preset until removed. Only static SVG shapes are accepted. The SVG
+  supplies the silhouette and the card supplies the rarity colour.
 - **R14.** Adventure draws full-width art above the main type line. The spell
   name, cost, type and rules sit in a left inset. Main rules and flavor sit on
   the right. Saga gives its art the right column and separates chapter rows
