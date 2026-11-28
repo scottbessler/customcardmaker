@@ -303,6 +303,8 @@ nothing about real Magic cards.
   Oracle-style wording. Apply saves the proposal explicitly. Length, controls
   and every braced symbol are validated before review.
 - **A2.** Extend background sends the selected, owned artwork to OpenRouter.
+  Request a full-card portrait or landscape canvas with extra background in all
+  directions. Keep the original illustration centered at its original proportions.
   Preview original and proposed art. Apply swaps the upload and resets crop.
   Original upload and attribution are retained. Whole-card scans use their
   regular art settings.

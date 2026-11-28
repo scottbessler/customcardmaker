@@ -460,7 +460,7 @@ function Editor({ card, template, credit, onChange, onSetDefault, onCredit, artO
           </div>
         </div>
         ${aiEnabled && artOpen && card.art && crop ? html`<${ArtExtension}
-          key=${card.art} art=${card.art} ratio=${crop.w / crop.h} disabled=${uploading || searching}
+          key=${card.art} art=${card.art} orientation=${orientation} disabled=${uploading || searching}
           onApply=${({ id, credit: originalCredit }) => {
             if (originalCredit) onCredit(id, originalCredit);
             onChange({ ...card, art: id, art_position: null, art_zoom: null });
