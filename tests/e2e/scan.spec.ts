@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
-import { typeLine } from "./cards";
+import { typeLine, fillField } from "./cards";
 
 /**
  * A stand-in for an MTG Nexus render: a 400x560 card with its plates, art and printed words in
@@ -28,9 +28,9 @@ test("a whole-card picture keeps its aspect ratio, with our text laid over it", 
   await page.click(".add-card");
   await page.getByRole("button", { name: "Start editing" }).click();
   await page.fill('input[name="name"]', "Overlaid Name");
-  await page.fill('input[name="mana_cost"]', "{1}{W}");
+  await fillField(page, "mana_cost", "{1}{W}");
   await typeLine(page, "Creature — Human Knight");
-  await page.fill('textarea[name="rules_text"]', "Vigilance\n{2}{B}: Draw a card.");
+  await fillField(page, "rules_text", "Vigilance\n{2}{B}: Draw a card.");
 
   const preview = page.locator(".preview .mtg-card");
   await page.click(".preview .card-art-control");
@@ -49,7 +49,7 @@ test("a whole-card picture keeps its aspect ratio, with our text laid over it", 
     parseFloat(getComputedStyle(symbol).fontSize) / parseFloat(getComputedStyle(symbol.parentElement!).fontSize),
   );
   expect(relativeSize).toBeCloseTo(0.86, 2);
-  await expect(preview.locator(".mtg-title")).toHaveText("Overlaid Name");
+  await expect(preview.locator('input[name="name"]')).toHaveValue("Overlaid Name");
   await expect(page.locator(".save-state")).toHaveText(/Saved/);
 
   await page.reload();

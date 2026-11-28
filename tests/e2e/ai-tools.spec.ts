@@ -10,21 +10,21 @@ async function openCard(page, layout = {}) {
 
 test("rules cleanup previews wording and only applies it when accepted", async ({ page }) => {
   await openCard(page);
-  const rules = page.locator('textarea[name="rules_text"]');
+  const rules = page.locator(".preview .mtg-rules");
   const suggest = page.getByRole("button", { name: "Suggest cleanup" });
   await suggest.click();
   const review = page.locator(".ai-review");
   await expect(review).toContainText("{T}: Draw a card.");
-  await expect(rules).toHaveValue("{T}: draw a card");
+  await expect(rules).toHaveText(": draw a card");
 
   await review.getByRole("button", { name: "Discard" }).click();
-  await expect(rules).toHaveValue("{T}: draw a card");
+  await expect(rules).toHaveText(": draw a card");
   await suggest.click();
   await review.getByRole("button", { name: "Apply wording" }).click();
-  await expect(rules).toHaveValue("{T}: Draw a card.");
+  await expect(rules).toHaveText(": Draw a card.");
   await expect(page.locator(".save-state")).toHaveText("Saved");
   await page.reload();
-  await expect(rules).toHaveValue("{T}: Draw a card.");
+  await expect(rules).toHaveText(": Draw a card.");
 });
 
 test("cleanup rejects a suggestion that changes a symbol after inline editing", async ({ page }) => {
@@ -35,7 +35,7 @@ test("cleanup rejects a suggestion that changes a symbol after inline editing", 
   await page.locator(".missing").click();
   await page.getByRole("button", { name: "Suggest cleanup" }).click();
   await expect(page.locator(".ai-tool").getByRole("status")).toHaveText("The AI returned a suggestion that could not be used.");
-  await expect(page.locator('textarea[name="rules_text"]')).toHaveValue("{T}: add mana");
+  await expect(page.locator(".preview .mtg-rules")).toHaveText(": add mana");
 });
 
 const PNG = Buffer.from(

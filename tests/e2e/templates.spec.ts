@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
-import { expectEditor, gridCards, toSet } from "./cards";
+import { expectEditor, gridCards, openField, toSet, fillField } from "./cards";
 
 async function newSet(page, code: string, add = true) {
   await registerUser(page);
@@ -25,7 +25,7 @@ const option = (page, id: string) => page.locator(`.look-option:has(input[name="
 
 test("a card can be given a layout and a frame colour, and keeps them", async ({ page }) => {
   await newSet(page, "LOK");
-  await page.fill('input[name="mana_cost"]', "{R}");
+  await fillField(page, "mana_cost", "{R}");
   const preview = page.locator(".preview .mtg-card");
   await expect(preview).toHaveClass(/tpl-modern/);
   await expect(preview).toHaveClass(/frame-r/);
@@ -54,7 +54,7 @@ test("a card can be given a layout and a frame colour, and keeps them", async ({
 test("setup adds and locks required features while switching preserves shared fields", async ({ page }) => {
   await newSet(page, "NEED");
   await page.fill('input[name="name"]', "Siege");
-  await page.fill('input[name="mana_cost"]', "{R}");
+  await fillField(page, "mana_cost", "{R}");
   await page.click(".edit-template");
   await option(page, "battle").click();
   const defense = page.locator('input[name="feature-defense"]');
@@ -69,11 +69,10 @@ test("setup adds and locks required features while switching preserves shared fi
   await page.click(".apply-template");
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/lay-battle/);
   await expect(page.locator('input[name="name"]')).toHaveValue("Siege");
-  await expect(page.locator('input[name="mana_cost"]')).toHaveValue("{R}");
-  await page.locator(".preview").getByRole("button", { name: "Edit defense" }).click();
+  await expect(await openField(page, "mana_cost")).toHaveValue("{R}");
   await page.locator(".preview").getByLabel("Defense", { exact: true }).fill("5");
   await page.locator(".preview").getByLabel("Defense", { exact: true }).press("Enter");
-  await expect(page.locator(".preview .mtg-pt")).toHaveText("5");
+  await expect(page.locator('.preview input[name="defense"]')).toHaveValue("5");
 });
 
 test("the set has one look, and a card that names its own layout keeps it", async ({ page }) => {
@@ -114,24 +113,25 @@ test("a two-halved layout draws the card and its second half at once", async ({ 
   await expect(setup.getByRole("group", { name: "Front" })).toHaveCount(0);
   await expect(setup.getByRole("group", { name: "Back" })).toHaveCount(0);
   await setup.getByRole("button", { name: "Start editing" }).click();
-  await page.fill('input[name="mana_cost"]', "{1}{R}");
-  await page.fill('input[name="name"]', "Left Half");
+  const typed = () => page.locator('.preview input[name="name"]').evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
+  const halves = page.locator(".preview .mtg-name");
+  await fillField(page, "mana_cost", "{1}{R}", halves.first());
+  await page.locator('.preview input[name="name"]').first().fill("Left Half");
   await page.getByRole("button", { name: "Edit second half art" }).click();
   await expect(page.getByRole("dialog", { name: "Card art" })).toBeVisible();
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Card art" })).toBeHidden();
   await expect(page.locator(".editing .face-tab.chosen")).toHaveText("Right");
   await page.locator('.editing .face-tab:has-text("Left")').click();
-  await page.locator(".preview .mtg-name[data-part-face=half]").getByRole("button").click();
   const half = page.locator(".preview .mtg-name[data-part-face=half]").getByLabel("Name", { exact: true });
   await half.fill("Right Half");
   await half.press("Enter");
-  await expect(page.locator(".preview .mtg-title").last()).toHaveText("Right Half");
-  await page.fill('input[name="mana_cost"]', "{2}{U}");
+  await expect(page.locator('.preview input[name="name"]').last()).toHaveValue("Right Half");
+  await fillField(page, "mana_cost", "{2}{U}", halves.last());
   await page.locator('.face-tab:has-text("Left")').click();
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/lay-split/);
   // Both halves are drawn, and neither gets the transform marker.
-  await expect(page.locator(".preview .mtg-title")).toHaveText(["Left Half", "Right Half"]);
+  expect(await typed()).toEqual(["Left Half", "Right Half"]);
   await expect(page.locator(".preview .mtg-box")).toHaveCount(2);
   await expect(page.locator(".preview .mtg-dfc")).toHaveCount(0);
   await expect(page.locator(".flip-card")).toHaveCount(0);
@@ -139,13 +139,13 @@ test("a two-halved layout draws the card and its second half at once", async ({ 
 
   await page.reload();
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/lay-split/);
-  await expect(page.locator(".preview .mtg-title")).toHaveText(["Left Half", "Right Half"]);
+  expect(await typed()).toEqual(["Left Half", "Right Half"]);
   await page.getByRole("button", { name: "Card setup" }).click();
   await expect(setup.getByRole("group", { name: "Card structure" }).getByRole("radio", { name: "Split", exact: true })).toBeChecked();
   await setup.getByRole("radio", { name: "Standard", exact: true }).check();
   await expect(setup.getByRole("status")).toContainText("removes");
   await setup.getByRole("button", { name: "Apply structure" }).click();
-  await expect(page.locator(".preview .mtg-title")).toHaveText("Left Half");
+  expect(await typed()).toEqual(["Left Half"]);
   await expect(page.locator(".editing .face-tab")).toHaveCount(0);
 });
 
@@ -230,13 +230,14 @@ test("a double-faced card can have a typed spell inset on each face", async ({ p
   const frontCard = page.locator('.preview-face[data-face="front"] .mtg-card');
   const backCard = page.locator('.preview-face[data-face="back"] .mtg-card');
   await expect(frontCard).toHaveClass(/lay-omen/);
-  await expect(spell(frontCard)).toHaveText("Sorcery — Omen");
+  await expect(spell(frontCard).locator('input[name="type_main"]')).toHaveValue("Sorcery");
+  await expect(spell(frontCard).locator('input[name="type_sub"]')).toHaveValue("Omen");
   await expect(frontCard.locator(".mtg-dfc")).toHaveCount(1);
   const omenBounds = (await spell(frontCard).boundingBox())!;
   const frontBounds = (await frontCard.boundingBox())!;
   expect(omenBounds.x).toBeLessThan(frontBounds.x + frontBounds.width / 2);
   await expect(backCard).toHaveClass(/lay-prepared/);
-  await expect(spell(backCard)).toHaveText("Sorcery");
+  await expect(spell(backCard).locator('input[name="type_main"]')).toHaveValue("Sorcery");
   await expect(backCard.locator(".mtg-dfc")).toHaveClass(/dfc-back/);
   const prepBounds = (await spell(backCard).boundingBox())!;
   const backBounds = (await backCard.boundingBox())!;

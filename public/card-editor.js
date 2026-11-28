@@ -5,24 +5,19 @@ import { artBackground, artUrl, prepareArt } from "/public/art.js";
 import { ArtSearchDialog, Credit } from "/public/art-search.js";
 import { CardFace } from "/public/card-face.js";
 import { CardSetup, FaceOptions, SideTabs } from "/public/card-dialogs.js";
-import { RARITIES, SAVE_DELAY_MS, choices, faceOf, fieldsFor, limits, replaceFace, sameSide } from "/public/card-model.js";
-import { useFieldHelp } from "/public/field-help.js";
+import { SAVE_DELAY_MS, choices, faceOf, fieldsFor, limits, replaceFace, sameSide } from "/public/card-model.js";
 import { frameOf } from "/public/frame.js";
 import { allTemplates, isLook, resolveTemplate } from "/public/templates.js";
-import { TypeField } from "/public/type-field.js";
-import { Confirm, Field, fieldProps } from "/public/ui.js";
+import { Confirm, Field } from "/public/ui.js";
 
 const app = document.getElementById("app");
 const setId = app.dataset.setId;
 const cardId = app.dataset.cardId;
 const aiEnabled = app.dataset.aiEnabled === "true";
 
-const keep = (event) => event.preventDefault();
-
 function Editor({ card, template, credit, onChange, onSetDefault, onCredit, artOpen, onCloseArt, artPart, orientation }) {
   const fields = fieldsFor(card.features);
   const has = (key) => fields.some((f) => f.key === key);
-  const help = { mana_cost: useFieldHelp("mana_cost"), rules_text: useFieldHelp("rules_text") };
   const missing = fields.filter((f) => f.required && !String(card[f.key] ?? "").trim()).map((f) => f.label.toLowerCase());
   // Only a look can be a set's default (the server checks the same rule), so the
   // button that makes this card's template the set's is off for a layout.
@@ -44,28 +39,6 @@ function Editor({ card, template, credit, onChange, onSetDefault, onCredit, artO
   // is when it lands, not as it was, so typing in the meantime is not lost.
   const latest = useRef(card);
   latest.current = card;
-  const inputs = useRef({});
-  const text = (key) => {
-    const { bind = {} } = help[key] ?? {};
-    return {
-      name: key,
-      ...fieldProps(card, key, onChange),
-      ref: (el) => { inputs.current[key] = el; },
-      // The help (symbols, in a cost or the rules) reads the key first and may tidy the value.
-      onInput: (event) => {
-        bind.onInput?.(event);
-        onChange({ ...latest.current, [key]: event.currentTarget.value });
-      },
-      onKeyDown: bind.onKeyDown,
-      onBlur: bind.onBlur,
-      onClick: bind.onClick,
-      onKeyUp: bind.onKeyUp,
-    };
-  };
-  /** The button that opens the symbol list without typing a brace, for a field that takes symbols. */
-  const symbolsButton = (key, what) => html`<button type="button" class="symbols-button" aria-label=${`Insert a symbol into the ${what}`}
-    onMouseDown=${keep} onClick=${() => help[key].openAt(inputs.current[key])}>{ }</button>`;
-
   /** Art found on Openverse: keep it, and fill the artist from its credit if that is empty. */
   function pickedArt({ id, credit: found }) {
     setSearching(false);
@@ -97,18 +70,14 @@ function Editor({ card, template, credit, onChange, onSetDefault, onCredit, artO
 
   return html`<form class="panel card-form" onSubmit=${(e) => e.preventDefault()}>
     <fieldset class="form-section">
-      <legend>Identity</legend>
+      <legend>Card</legend>
       <p class=${`muted missing${missing.length ? "" : " done"}`} role="status">${missing.length ? `To finish this card: ${missing.join(", ")}.` : "Every required field is filled in."}</p>
-      <${Field} label="Name"><input autocomplete="off" ...${text("name")} /><//>
-      ${has("mana_cost") ? html`<${Field} label="Mana cost" action=${symbolsButton("mana_cost", "mana cost")}><input placeholder="2UU or {2}{U}{U}" autocomplete="off" ...${text("mana_cost")} /><//>${help.mana_cost.popup}` : null}
-      <${TypeField} typeLine=${card.type_line} onChange=${(type_line) => onChange({ ...latest.current, type_line })} />
-      <fieldset class="rarity">
-        <legend>Rarity</legend>
-        ${RARITIES.map((rarity) => html`<label class=${`rarity-option rarity-${rarity}`}>
-          <input type="radio" name="rarity" value=${rarity} checked=${card.rarity === rarity} onChange=${() => onChange({ ...card, rarity })} />
-          <i class="rarity-pip"></i>${rarity}
-        </label>`)}
-      </fieldset>
+      <p class="muted on-card-hint">Type straight onto the card. Typing { opens the symbols; the bar under the rules text has bold, italic, underline and reminder text.</p>
+      ${card.features.includes("loyalty")
+        ? html`<p class="muted layout-hint">One ability per line: +1: Draw a card. A line with no cost, or starting with a colon, is a static ability.</p>`
+        : card.template === "saga"
+        ? html`<p class="muted layout-hint">Reminder text first, then one line per chapter: I: Draw a card. II, III: Gain 2 life.</p>`
+        : null}
     </fieldset>
 
     <fieldset class="form-section frame-section">
@@ -123,36 +92,10 @@ function Editor({ card, template, credit, onChange, onSetDefault, onCredit, artO
       <button type="button" class="quiet set-default-template" disabled=${!mayDefault} onClick=${() => onSetDefault(card.template)}>Use this look for every card in the set</button>
     </fieldset>
 
-    <fieldset class="form-section">
-      <legend>Text</legend>
-      ${card.features.includes("loyalty")
-        ? html`<p class="muted layout-hint">One ability per line: +1: Draw a card. A line with no cost, or starting with a colon, is a static ability.</p>`
-        : card.template === "saga"
-        ? html`<p class="muted layout-hint">Reminder text first, then one line per chapter: I: Draw a card. II, III: Gain 2 life.</p>`
-        : null}
-
-      <${Field} label="Rules text" count=${`${card.rules_text.length}/${limits.rules_text}`} action=${symbolsButton("rules_text", "rules text")}>
-        <textarea rows="5" placeholder="Flying\n{T}: Draw a card." ...${text("rules_text")}></textarea>
-      <//>
-      ${help.rules_text.popup}
-      ${aiEnabled ? html`<${RulesCleanup} text=${card.rules_text}
-        onApply=${(rules_text) => onChange({ ...card, rules_text })} />` : null}
-      ${has("flavor_text")
-        ? html`<${Field} label="Flavor text" count=${`${card.flavor_text.length}/${limits.flavor_text}`}>
-            <textarea rows="2" ...${text("flavor_text")}></textarea>
-          <//>`
-        : null}
-    </fieldset>
-
-    <fieldset class="form-section">
-      <legend>Details</legend>
-      <div class="row">
-        ${has("loyalty") ? html`<${Field} label="Loyalty"><input placeholder="4" autocomplete="off" ...${text("loyalty")} /><//>` : null}
-        ${has("power_toughness") ? html`<${Field} label="Power / toughness"><input placeholder="2/3" autocomplete="off" ...${text("power_toughness")} /><//>` : null}
-        ${has("defense") ? html`<${Field} label="Defense"><input placeholder="5" autocomplete="off" ...${text("defense")} /><//>` : null}
-        ${has("artist") ? html`<${Field} label="Artist"><input autocomplete="off" ...${text("artist")} /><//>` : null}
-      </div>
-    </fieldset>
+    ${aiEnabled && has("rules_text") ? html`<fieldset class="form-section">
+      <legend>Tools</legend>
+      <${RulesCleanup} text=${card.rules_text} onApply=${(rules_text) => onChange({ ...card, rules_text })} />
+    </fieldset>` : null}
   </form>
     <dialog ref=${artDialog} class="confirm-dialog art-dialog" data-orientation=${orientation} aria-labelledby="art-title"
       onCancel=${(e) => { e.preventDefault(); if (!uploading) closeArt(); }}>
@@ -351,20 +294,27 @@ function EditorPage() {
    * being drawn, front or back.
    */
   const editPartOf = (base) => (source, keys, half) => {
-    const fields = fieldsFor(source.features).filter(({ key }) => keys.includes(key));
-    if (!fields.length) return null;
+    const fields = fieldsFor(source.features);
+    const has = keys.filter((key) => fields.some((f) => f.key === key));
+    if (!has.length) return null;
     const path = half ? [...base, "half"] : base;
-    const id = `${path.join(".")}:${fields.map(({ key }) => key).join(",")}`;
+    const id = (group) => `${path.join(".")}:${group}`;
+    const label = (key) => fields.find((f) => f.key === key)?.label ?? key;
+    const write = (next) => edit(current.id, replaceFace(current.card, path, next));
     return {
-      keys: fields.map(({ key }) => key),
-      title: `Edit ${fields.map(({ label }) => label.toLowerCase()).join(" and ")}`,
-      active: textEdit === id,
-      open: () => { setSide(path); setTextEdit(id); },
-      close: () => setTextEdit((now) => (now === id ? null : now)),
+      keys: has,
+      // Taking the caret puts the form on this face.
+      touch: () => { if (!sameSide(side, path)) setSide(path); },
+      active: (group) => textEdit === id(group),
+      open: (group) => { setSide(path); setTextEdit(id(group)); },
+      close: (group) => setTextEdit((now) => (now === id(group) ? null : now)),
+      title: (group) => (group === "cost" ? "Edit mana cost"
+        : `Edit ${has.filter((key) => key === "rules_text" || key === "flavor_text").map((key) => label(key).toLowerCase()).join(" and ")}`),
       value: (key) => source[key] ?? "",
       max: (key) => limits[key],
-      label: (key) => fields.find((f) => f.key === key)?.label ?? key,
-      change: (key, value) => edit(current.id, replaceFace(current.card, path, { ...source, [key]: value })),
+      label,
+      change: (key, value) => write({ ...source, [key]: value }),
+      setRarity: (rarity) => write({ ...source, rarity }),
     };
   };
   const faces = current.card.back ? [[], ["back"]] : [[]];

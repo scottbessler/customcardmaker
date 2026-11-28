@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
-import { toSet, typeLine } from "./cards";
+import { toSet, typeLine, fillField, fillStat } from "./cards";
 
 test("planeswalker abilities, saga chapters and reminder text are read from the rules text", async ({ page }) => {
   await page.goto("/");
@@ -46,10 +46,7 @@ test("reminder text is printed in italics, and the rest is not", async ({ page }
   await expect(page.locator("h1")).toBeVisible();
   await page.click(".add-card");
   await page.getByRole("button", { name: "Start editing" }).click();
-  await page.fill(
-    'textarea[name="rules_text"]',
-    "Flying (It can only be blocked by creatures with flying or reach.)",
-  );
+  await fillField(page, "rules_text", "Flying (It can only be blocked by creatures with flying or reach.)");
   const reminder = page.locator(".preview .mtg-rules .reminder");
   await expect(reminder).toHaveText("It can only be blocked by creatures with flying or reach.");
   await expect(reminder).toHaveCSS("font-style", "italic");
@@ -74,10 +71,10 @@ test("a card becomes a planeswalker, a saga or a token by what it has and how it
   await expect(feature(page, "loyalty")).toBeDisabled();
   await page.click(".apply-template");
   await page.fill('input[name="loyalty"]', "4");
-  await page.fill('textarea[name="rules_text"]', "+1: Draw a card\n−3: Destroy target creature\n: Static ability");
+  await fillField(page, "rules_text", "+1: Draw a card\n−3: Destroy target creature\n: Static ability");
   await expect(preview.locator(".pw-row")).toHaveCount(3);
   await expect(preview.locator(".pw-cost").first()).toHaveText("+1");
-  await expect(preview.locator(".mtg-loyalty")).toHaveText("4");
+  await expect(preview.locator('input[name="loyalty"]')).toHaveValue("4");
   await expect(page.locator(".save-state")).toHaveText(/Saved/);
 
   await page.reload();
@@ -88,7 +85,7 @@ test("a card becomes a planeswalker, a saga or a token by what it has and how it
   await page.locator('.look-option:has(input[value="saga"])').click();
   await expect(feature(page, "power_toughness")).toBeDisabled();
   await page.click(".apply-template");
-  await page.fill('textarea[name="rules_text"]', ": (Reminder.)\nI: One\nII, III: Two");
+  await fillField(page, "rules_text", ": (Reminder.)\nI: One\nII, III: Two");
   await expect(page.locator(".preview .saga-row")).toHaveCount(2);
   await expect(page.locator(".preview .saga-mark")).toHaveCount(3);
 
@@ -150,11 +147,11 @@ test("a standard card is split the way a real one is", async ({ page }) => {
   await page.click(".add-card");
   await page.getByRole("button", { name: "Start editing" }).click();
   await page.fill('input[name="name"]', "Split Check");
-  await page.fill('input[name="mana_cost"]', "{1}{U}");
+  await fillField(page, "mana_cost", "{1}{U}");
   await page.click(".edit-template");
   await page.check('input[name="feature-power_toughness"]');
   await page.click(".apply-template");
-  await page.fill('input[name="power_toughness"]', "2/2");
+  await fillStat(page, "2/2");
 
   const card = page.locator(".preview .mtg-card");
   const art = page.locator(".preview .mtg-art");
@@ -171,7 +168,8 @@ test("a standard card is split the way a real one is", async ({ page }) => {
   expect(at(r.y), "the text box's top").toBeGreaterThan(0.58);
   expect(at(r.y + r.height), "the text box's bottom").toBeLessThan(0.97);
   expect(a.height, "the art is taller than the text box").toBeGreaterThan(r.height);
-  await expect(page.locator(".preview .mtg-pt")).toHaveText("2/2");
+  await expect(page.locator('.preview input[name="power"]')).toHaveValue("2");
+  await expect(page.locator('.preview input[name="toughness"]')).toHaveValue("2");
   await expect(page.locator(".save-state")).toHaveText(/Saved/);
 
   // One look so far, and only a look may be the set's default.
@@ -194,8 +192,9 @@ test("a creature planeswalker draws both stats without overlapping badges or foo
   const preview = page.locator(".preview .mtg-card");
   const power = preview.locator(".mtg-pt:not(.mtg-loyalty)");
   const loyalty = preview.locator(".mtg-loyalty");
-  await expect(power).toHaveText("2/3");
-  await expect(loyalty).toHaveText("4");
+  await expect(power.locator('input[name="power"]')).toHaveValue("2");
+  await expect(power.locator('input[name="toughness"]')).toHaveValue("3");
+  await expect(loyalty.locator('input[name="loyalty"]')).toHaveValue("4");
   const [pt, badge, footer] = await Promise.all([power, loyalty, preview.locator(".mtg-foot")].map(async (part) => (await part.boundingBox())!));
   expect(pt.x + pt.width).toBeLessThan(badge.x);
   expect(footer.x + footer.width).toBeLessThan(pt.x);

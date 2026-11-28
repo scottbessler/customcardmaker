@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 import { uncoveredGlyphs } from "./rendering";
 import { registerUser } from "./session";
-import { addCard as addCardToSet, expectEditor, gridCards, toSet, typeLine } from "./cards";
+import { addCard as addCardToSet, openField, expectEditor, gridCards, toSet, typeLine, fillField, fillStat } from "./cards";
 
 // A set's name only has to be unique within its account, and every test makes a
 // fresh account, so they can all share one short name. It must stay short and
@@ -67,31 +67,32 @@ test("the preview follows the form and the frame follows the mana cost", async (
   await expect(preview).toHaveClass(/frame-colorless/);
 
   await page.fill('input[name="name"]', "Mist Warden");
-  await page.fill('input[name="mana_cost"]', "{1}{U}");
+  await fillField(page, "mana_cost", "{1}{U}");
   await typeLine(page, "Creature — Merfolk Wizard");
-  await page.fill('textarea[name="rules_text"]', "Flying\n{T}: Draw a card.");
+  await fillField(page, "rules_text", "Flying\n{T}: Draw a card.");
   await page.click(".edit-template");
   await page.check('input[name="feature-power_toughness"]');
   await page.click(".apply-template");
-  await page.fill('input[name="power_toughness"]', "2/3");
-  await page.locator(".rarity-option", { hasText: "rare" }).click();
+  await fillStat(page, "2/3");
+  await page.locator('.preview select[name="rarity"]').selectOption("rare");
 
   await expect(preview).toHaveClass(/frame-u/);
   await expect(preview).toHaveClass(/rarity-rare/);
-  await expect(preview.locator(".mtg-title")).toHaveText("Mist Warden");
+  await expect(preview.locator('input[name="name"]')).toHaveValue("Mist Warden");
   await expect(preview.locator(".mtg-cost .mana")).toHaveCount(2);
   await expect(preview.locator(".mtg-rules p")).toHaveCount(2);
   await expect(preview.locator(".mtg-rules .ms-tap")).toHaveCount(1);
-  await expect(preview.locator(".mtg-pt")).toHaveText("2/3");
+  await expect(preview.locator('input[name="power"]')).toHaveValue("2");
+  await expect(preview.locator('input[name="toughness"]')).toHaveValue("3");
 
-  await page.fill('input[name="mana_cost"]', "{W}{U}");
+  await fillField(page, "mana_cost", "{W}{U}");
   await expect(preview).toHaveClass(/frame-gold/);
 });
 
 test("a mana cost needs braces only where a symbol is more than one character", async ({ page }) => {
   await createSet(page);
   await addCard(page);
-  const cost = page.locator('input[name="mana_cost"]');
+  const cost = await openField(page, "mana_cost");
   await cost.pressSequentially("2uu");
   await expect(cost).toHaveValue("{2}{U}{U}");
   // Braces are for what needs them: a hybrid, or a number of two digits.
@@ -99,41 +100,56 @@ test("a mana cost needs braces only where a symbol is more than one character", 
   await expect(cost).toHaveValue("{2}{U}{U}{w/u}");
   await cost.pressSequentially("{10}");
   await expect(cost).toHaveValue("{2}{U}{U}{w/u}{10}");
-  await expect(page.locator(".preview .mtg-cost .mana")).toHaveCount(5);
   // Spaces are not symbols; a symbol goes in one Backspace.
   await cost.fill("");
   await cost.pressSequentially("1 G");
   await expect(cost).toHaveValue("{1}{G}");
   await cost.press("Backspace");
   await expect(cost).toHaveValue("{1}");
+  await cost.press("Escape");
+  await expect(page.locator(".preview .mtg-cost .mana")).toHaveCount(1);
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/frame-colorless/);
 });
 
-test("typing { opens a popup of symbols, in the cost and in the rules text", async ({ page }) => {
+test("focusing the mana cost offers every symbol; typing { narrows them", async ({ page }) => {
   await createSet(page);
   await addCard(page);
-  const cost = page.locator('input[name="mana_cost"]');
-  const rules = page.locator('textarea[name="rules_text"]');
-  const keys = page.locator(".symbol-popup .symbol-key");
-  const key = (symbol: string) => page.locator(`.symbol-popup .symbol-key[data-symbol="${symbol}"]`);
+  const cost = await openField(page, "mana_cost");
+  const keys = page.locator(".symbol-popup:popover-open .symbol-key");
+  const key = (symbol: string) => page.locator(`.symbol-popup:popover-open .symbol-key[data-symbol="${symbol}"]`);
+  const tab = (name: string) => page.locator(".symbol-popup:popover-open").getByRole("tab", { name });
 
-  await cost.focus();
-  await expect(keys, "nothing is offered until a brace").toHaveCount(0);
-  await cost.pressSequentially("{");
   await expect(key("W")).toBeVisible();
   await expect(key("T"), "a cost cannot tap").toHaveCount(0);
+  // Tabs for the kinds of symbol; the grid stays open for the next one.
   await key("2").click();
-  await expect(cost).toHaveValue("{2}");
-  await expect(keys).toHaveCount(0);
+  await key("U").click();
+  await key("U").click();
+  await expect(cost).toHaveValue("{2}{U}{U}");
+  await tab("Hybrid").click();
+  await key("W/U").click();
+  await tab("Phyrexian").click();
+  await key("G/P").click();
+  await expect(cost).toHaveValue("{2}{U}{U}{W/U}{G/P}");
+  await expect(cost, "the caret stays in the field").toBeFocused();
+
+  await cost.fill("");
   await cost.pressSequentially("{w/");
-  await expect(keys.first()).toHaveAttribute("data-symbol", "W/U");
   expect(await keys.evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.symbol)), "only hybrids once there is a slash")
     .toEqual(["W/U", "W/B", "W/P", "W/U/P", "W/B/P"]);
   await cost.press("ArrowDown");
   await cost.press("Enter");
-  await expect(cost).toHaveValue("{2}{W/B}");
+  await expect(cost).toHaveValue("{W/B}");
+  await expect(keys, "a brace closed is done").toHaveCount(0);
+});
 
-  await rules.focus();
+test("typing { in the rules text opens symbols, and the toolbar's button opens them all", async ({ page }) => {
+  await createSet(page);
+  await addCard(page);
+  const rules = await openField(page, "rules_text");
+  const keys = page.locator(".symbol-popup:popover-open .symbol-key");
+  const key = (symbol: string) => page.locator(`.symbol-popup:popover-open .symbol-key[data-symbol="${symbol}"]`);
+
   await rules.pressSequentially("Tap: {");
   await expect(key("T")).toBeVisible();
   await key("T").click();
@@ -145,21 +161,91 @@ test("typing { opens a popup of symbols, in the cost and in the rules text", asy
   await rules.pressSequentially("{x");
   await rules.press("Escape");
   await expect(keys).toHaveCount(0);
-  await expect(page.locator(".preview .mtg-rules .ms-tap")).toHaveCount(2);
+  await expect(rules, "Escape closed the popup first").toBeVisible();
 
-  // The button does what typing a brace does, for a phone.
   await rules.fill("Add ");
-  await page.getByRole("button", { name: "Insert a symbol into the rules text" }).click();
+  await page.getByRole("button", { name: "Symbols", exact: true }).click();
+  await expect(page.locator(".symbol-popup:popover-open").getByRole("tab", { name: "Other" })).toBeVisible();
   await key("G").click();
   await expect(rules).toHaveValue("Add {G}");
+  await page.locator('.preview input[name="name"]').click();
+  await expect(page.locator(".preview .mtg-rules .ms-g")).toHaveCount(1);
 });
 
-test("long fields count against the limit the server set", async ({ page }) => {
+test("the bar under the text bolds, italicises and underlines, and adds a dash and a bullet", async ({ page }) => {
   await createSet(page);
   await addCard(page);
-  await page.fill('textarea[name="rules_text"]', "Flying");
-  await expect(page.locator("label", { has: page.locator('textarea[name="rules_text"]') }).locator(".count")).toHaveText("6/1500");
-  await expect(page.locator('input[name="name"]')).toHaveAttribute("maxlength", "80");
+  const rules = await openField(page, "rules_text");
+  await rules.fill("Flying and haste");
+  await rules.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(0, 6));
+  await page.getByRole("button", { name: "Bold" }).click();
+  await expect(rules).toHaveValue("[b]Flying[/b] and haste");
+  await rules.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(el.value.length - 5, el.value.length));
+  await page.getByRole("button", { name: "Italic" }).click();
+  await page.getByRole("button", { name: "Em dash" }).click();
+  await page.getByRole("button", { name: "Bullet" }).click();
+  await expect(rules).toHaveValue("[b]Flying[/b] and [i]haste[/i]—•");
+  await expect(rules, "the caret stays in the text").toBeFocused();
+  await page.locator('.preview input[name="name"]').click();
+  const line = page.locator(".preview .mtg-rules p").first();
+  await expect(line.locator(".fmt-b")).toHaveText("Flying");
+  await expect(line.locator(".fmt-i")).toHaveText("haste");
+  await expect(line).not.toContainText("[b]");
+});
+
+test("the reminder-text picker puts a keyword and its reminder in the rules", async ({ page }) => {
+  await createSet(page);
+  await addCard(page);
+  const rules = await openField(page, "rules_text");
+  await page.getByRole("button", { name: "Reminder text" }).click();
+  const filter = page.getByRole("textbox", { name: "Filter keywords" });
+  await expect(filter).toBeFocused();
+  await filter.fill("lifel");
+  await expect(page.locator(".reminder-option")).toHaveText(["Lifelink"]);
+  await page.locator(".reminder-option").click();
+  await expect(rules).toHaveValue("Lifelink (Damage dealt by this creature also causes you to gain that much life.)");
+  await expect(rules, "the caret goes back to the text").toBeFocused();
+  await page.locator('.preview input[name="name"]').click();
+  await expect(page.locator(".preview .mtg-rules .reminder")).toContainText("Damage dealt");
+});
+
+test("the name, type, stats and artist are always fields on the card, and the form holds none of them", async ({ page }) => {
+  await createSet(page);
+  await addCard(page);
+  const preview = page.locator(".preview");
+  await Promise.all(["name", "type_main", "type_sub", "artist"].map((name) => expect(preview.locator(`input[name="${name}"]`)).toBeVisible()));
+  await expect(preview.locator('select[name="rarity"]')).toHaveCount(1);
+  await expect(preview.locator('input[name="power"]'), "a card with no power has no field for it").toHaveCount(0);
+  await expect(page.locator(".card-form input[name=\"name\"], .card-form textarea")).toHaveCount(0);
+  // The cost and the text box show as printed until they are touched.
+  await expect(preview.locator('input[name="mana_cost"]')).toHaveCount(0);
+  await expect(preview.locator('textarea[name="rules_text"]')).toHaveCount(0);
+  await preview.locator(".mtg-box .card-edit-target").click();
+  await expect(preview.locator('textarea[name="rules_text"]')).toBeFocused();
+  await expect(preview.locator('textarea[name="flavor_text"]')).toBeVisible();
+  // Leaving the text puts the printed text back.
+  await preview.locator('input[name="name"]').click();
+  await expect(preview.locator('textarea[name="rules_text"]')).toHaveCount(0);
+});
+
+test("power and toughness are two fields either side of a slash", async ({ page }) => {
+  await createSet(page);
+  await addCard(page);
+  await page.click(".edit-template");
+  await page.check('input[name="feature-power_toughness"]');
+  await page.click(".apply-template");
+  const [power, toughness] = ["power", "toughness"].map((name) => page.locator(`.preview input[name="${name}"]`));
+  await power.fill("*");
+  await toughness.fill("1+*");
+  await expect(page.locator(".save-state")).toHaveText("Saved");
+  await page.reload();
+  await expect(power).toHaveValue("*");
+  await expect(toughness).toHaveValue("1+*");
+  await power.fill("");
+  await toughness.fill("");
+  await expect(page.locator(".save-state")).toHaveText("Saved");
+  await page.reload();
+  await expect(power).toHaveValue("");
 });
 
 test("edits survive a reload", async ({ page }) => {
@@ -167,8 +253,8 @@ test("edits survive a reload", async ({ page }) => {
   await addCard(page);
   await fillAndSave(page, 'input[name="name"]', "Persistent Pup");
   await page.reload();
-  await expect(page.locator(".preview .mtg-title")).toHaveText("Persistent Pup");
-  await expect(page.locator('input[name="name"]')).toHaveValue("Persistent Pup");
+  await expect(page.locator('.preview input[name="name"]')).toHaveValue("Persistent Pup");
+
 });
 
 test("duplicating a card copies it to the end of the set and opens the copy", async ({ page }) => {
@@ -234,73 +320,53 @@ test("the editor fits a phone: nothing scrolls sideways", async ({ page }, info)
   expect(form!.y).toBeGreaterThan(stage!.y + stage!.height - 1);
 });
 
-test("clicking preview fields edits the card and full form", async ({ page }) => {
+test("editing on the card: fields are always there, the cost and text swap in, Tab walks them, Escape and clicking away end it", async ({ page }) => {
   await createSet(page);
   await addCard(page);
   const preview = page.locator(".preview");
-  // Editing happens on the card itself: the printed text becomes a field in the same place.
-  await preview.getByRole("button", { name: "Edit name and mana cost" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
   const name = preview.getByLabel("Name", { exact: true });
-  await expect(name).toBeFocused();
-  await name.fill("Preview Pilot");
-  await preview.getByLabel("Mana cost", { exact: true }).fill("{1}{U}");
-  await preview.getByLabel("Mana cost", { exact: true }).press("Enter");
-  await expect(preview.locator(".card-inline")).toHaveCount(0);
-  await expect(page.locator('input[name="name"]')).toHaveValue("Preview Pilot");
+  // No click opens the name: it is a field already, in the plate where the printed name is.
+  await name.fill("Tabbed");
+  const plate = (await preview.locator(".mtg-name").boundingBox())!;
+  const field = (await name.boundingBox())!;
+  expect(field.x).toBeGreaterThanOrEqual(plate.x);
+  expect(field.y + field.height).toBeLessThanOrEqual(plate.y + plate.height + 1);
+  // Tab lands on the printed cost, which becomes its field as it takes the caret.
+  await page.keyboard.press("Tab");
+  const cost = preview.getByLabel("Mana cost", { exact: true });
+  await expect(cost).toBeFocused();
+  await cost.fill("{1}{U}");
   await expect(preview.locator(".mtg-card")).toHaveClass(/frame-u/);
+  // Enter or Escape ends it, keeping what was typed, and the symbols are drawn again.
+  await cost.press("Enter");
+  await expect(preview.locator('input[name="mana_cost"]')).toHaveCount(0);
+  await expect(preview.locator(".mtg-cost .mana")).toHaveCount(2);
+  await expect(name).toHaveValue("Tabbed");
+  // Opening the text box ends nothing else, and clicking away puts the printed text back.
   await preview.getByRole("button", { name: "Edit rules text and flavor text" }).click();
   const rules = preview.getByLabel("Rules text", { exact: true });
+  await expect(rules).toBeFocused();
   await rules.fill("Flying");
   // Enter is a new paragraph in the rules text, not the end of the edit.
   await rules.press("Enter");
   await rules.pressSequentially("Haste");
   await preview.getByLabel("Flavor text", { exact: true }).fill("Above the clouds.");
   await page.locator(".missing").click();
-  await expect(preview.locator(".card-inline")).toHaveCount(0);
+  await expect(preview.locator('textarea[name="rules_text"]')).toHaveCount(0);
   await expect(preview.locator(".mtg-box")).toContainText("Above the clouds.");
   await expect(preview.locator(".mtg-rules > p")).toHaveText(["Flying", "Haste"]);
   await expect(page.locator(".save-state")).toHaveText("Saved");
   await page.reload();
-  await expect(preview.locator(".mtg-title")).toHaveText("Preview Pilot");
+  await expect(name).toHaveValue("Tabbed");
   await expect(preview.locator(".mtg-box")).toContainText("Flying");
-});
-
-test("editing on the card: Tab moves between a part's fields, Escape and clicking away end it", async ({ page }) => {
-  await createSet(page);
-  await addCard(page);
-  const preview = page.locator(".preview");
-  await preview.getByRole("button", { name: "Edit name and mana cost" }).click();
-  const name = preview.getByLabel("Name", { exact: true });
-  const cost = preview.getByLabel("Mana cost", { exact: true });
-  await name.fill("Tabbed");
-  // The two fields of the name plate are one edit: tabbing between them keeps it open.
-  await page.keyboard.press("Tab");
-  await expect(cost).toBeFocused();
-  await expect(name).toBeVisible();
-  // The field sits where the printed text was, in the same plate.
-  const plate = (await preview.locator(".mtg-name").boundingBox())!;
-  const field = (await name.boundingBox())!;
-  expect(field.x).toBeGreaterThanOrEqual(plate.x);
-  expect(field.y + field.height).toBeLessThanOrEqual(plate.y + plate.height + 1);
-  // Escape ends it, keeping what was typed.
-  await page.keyboard.press("Escape");
-  await expect(preview.locator(".card-inline")).toHaveCount(0);
-  await expect(preview.locator(".mtg-title")).toHaveText("Tabbed");
-  // Opening another part ends the first and starts the next.
-  await preview.getByRole("button", { name: "Edit type line" }).click();
-  await expect(preview.getByLabel("Type line", { exact: true })).toBeFocused();
-  await preview.getByRole("button", { name: "Edit rules text and flavor text" }).click();
-  await expect(preview.getByLabel("Type line", { exact: true })).toHaveCount(0);
-  await expect(preview.getByLabel("Rules text", { exact: true })).toBeFocused();
-  await expect(preview.locator(".card-inline-rules_text")).toHaveCount(1);
 });
 
 test("flavor text is at the bottom of the text box while rules start at the top", async ({ page }) => {
   await createSet(page);
   await addCard(page);
-  await page.fill('textarea[name="rules_text"]', "Flying");
-  await page.fill('textarea[name="flavor_text"]', "Up and away.");
+  await fillField(page, "rules_text", "Flying");
+  await fillField(page, "flavor_text", "Up and away.");
+  await page.locator('.preview input[name="name"]').click();
   const box = (await page.locator(".preview .mtg-box").boundingBox())!;
   const rules = (await page.locator(".preview .mtg-rules p").first().boundingBox())!;
   const flavor = (await page.locator(".preview .mtg-flavor").boundingBox())!;
@@ -325,14 +391,13 @@ test("on the card, a { opens the symbol popup over the card, which is never clip
   await popup.locator('.symbol-key[data-symbol="R"]').click();
   await expect(rules).toHaveValue("Add {R}");
   await expect(rules, "the field keeps the caret while a symbol is chosen").toBeFocused();
-  await expect(preview.locator(".card-inline")).toHaveCount(2);
   await rules.pressSequentially(" and {x");
   await rules.press("Escape");
   await expect(popup, "Escape closes the popup first").toBeHidden();
   await expect(rules, "and leaves the edit open").toBeVisible();
 });
 
-test("a part edited on the card can be seen being edited: ringed, grown to fit, and clear of its neighbours", async ({ page }) => {
+test("the part being edited is ringed, grows to fit, and the stat is not hidden behind the text box", async ({ page }) => {
   await createSet(page);
   await addCard(page);
   const preview = page.locator(".preview");
@@ -345,15 +410,12 @@ test("a part edited on the card can be seen being edited: ringed, grown to fit, 
   await expect(preview.locator(".mtg-box")).toHaveClass(/is-editing/);
   await expect(preview.locator(".mtg-box")).toHaveCSS("outline-style", "solid");
   await expect(rules).toHaveCSS("caret-color", /rgb/);
-  // The stat sits above the text box while it is edited, so it is not hidden behind it.
+  // The stats stand above the text box, so the box's ring does not hide them.
   await page.click(".edit-template");
   await page.check('input[name="feature-power_toughness"]');
   await page.click(".apply-template");
-  await preview.getByRole("button", { name: /Edit power/i }).click();
-  const stat = preview.locator(".mtg-pt");
-  await expect(stat).toHaveClass(/is-editing/);
-  const point = (await stat.boundingBox())!;
-  const top = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.className, [point.x + point.width / 2, point.y + point.height / 2]);
+  const stat = (await preview.locator(".mtg-pt").boundingBox())!;
+  const top = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.className, [stat.x + stat.width / 4, stat.y + stat.height / 2]);
   expect(String(top)).toContain("card-inline");
 });
 

@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
-import { typeLine, expectEditor } from "./cards";
+import { typeLine, expectEditor, fillField, fillStat, toSet, openField } from "./cards";
 
 async function cardInEditor(page) {
   await registerUser(page);
@@ -32,7 +32,7 @@ test("every symbol we claim to support has a glyph in the font", async ({ page }
 
 test("the Mana font loads, so symbols are never boxes", async ({ page }) => {
   await cardInEditor(page);
-  await page.fill('input[name="mana_cost"]', "{2}{W}");
+  await fillField(page, "mana_cost", "{2}{W}");
   await expect(page.locator(".preview .mtg-cost .mana")).toHaveCount(2);
   expect(await page.evaluate(async () => {
     await document.fonts.load("16px Mana");
@@ -42,7 +42,7 @@ test("the Mana font loads, so symbols are never boxes", async ({ page }) => {
 
 test("symbols are read the way they are written, in either order", async ({ page }) => {
   await cardInEditor(page);
-  await page.fill('textarea[name="rules_text"]', "{T}: Add {W/U} or {U/W}.\n{G/U/P}, {u/g/p}, {2}, {X}, {q}");
+  await fillField(page, "rules_text", "{T}: Add {W/U} or {U/W}.\n{G/U/P}, {u/g/p}, {2}, {X}, {q}");
   const rules = page.locator(".preview .mtg-rules");
   await expect(rules.locator(".ms-tap")).toHaveCount(1);
   await expect(rules.locator(".ms-wu")).toHaveCount(2);
@@ -55,7 +55,7 @@ test("symbols are read the way they are written, in either order", async ({ page
 
 test("a symbol the font does not have is shown as typed", async ({ page }) => {
   await cardInEditor(page);
-  await page.fill('input[name="mana_cost"]', "{1}{Nope}");
+  await fillField(page, "mana_cost", "{1}{Nope}");
   await expect(page.locator(".preview .mtg-cost .mana")).toHaveCount(1);
   await expect(page.locator(".preview .mtg-cost .mana-unknown")).toHaveText("{NOPE}");
 });
@@ -69,13 +69,13 @@ test("the footer says whose symbols these are", async ({ page }) => {
 test("a card renders symbols in the cost and rules text", async ({ page }) => {
   await cardInEditor(page);
   await page.fill('input[name="name"]', "Prism Adept");
-  await page.fill('input[name="mana_cost"]', "{2}{W/U}{G/P}");
+  await fillField(page, "mana_cost", "{2}{W/U}{G/P}");
   await typeLine(page, "Creature — Human Wizard");
-  await page.fill('textarea[name="rules_text"]', "{T}: Add {R}, {G}, or {B}.\n{X}{U}{U}, {T}: Draw a card.");
+  await fillField(page, "rules_text", "{T}: Add {R}, {G}, or {B}.\n{X}{U}{U}, {T}: Draw a card.");
   await page.click(".edit-template");
   await page.check('input[name="feature-power_toughness"]');
   await page.click(".apply-template");
-  await page.fill('input[name="power_toughness"]', "2/2");
+  await fillStat(page, "2/2");
   const card = page.locator(".preview .mtg-card");
   await expect(card.locator(".mana")).toHaveCount(3 + 4 + 4);
 });
@@ -122,7 +122,7 @@ async function symbolOffsets(page) {
     };
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs in the browser, like the rest of this callback
     const middle = (box: DOMRect) => (box.top + box.bottom) / 2;
-    const rules = [...document.querySelectorAll(".preview .mtg-rules .mana")].map((symbol) => {
+    const rules = [...document.querySelectorAll(".card-grid .mtg-rules .mana")].map((symbol) => {
       const letters = ascent(symbol.closest("p")!, "H");
       return middle(symbol.getBoundingClientRect()) - (baselineBeside(symbol) - letters / 2);
     });
@@ -143,8 +143,8 @@ async function symbolOffsets(page) {
     };
     return {
       rules,
-      name: plate(".preview .mtg-name", ".preview .mtg-title", ".preview .mtg-cost .mana"),
-      type: plate(".preview .mtg-type", ".preview .mtg-type span", ".preview .mtg-pip"),
+      name: plate(".card-grid .mtg-name", ".card-grid .mtg-title", ".card-grid .mtg-cost .mana"),
+      type: plate(".card-grid .mtg-type", ".card-grid .mtg-type span", ".card-grid .mtg-pip"),
     };
   });
 }
@@ -153,10 +153,13 @@ for (const [size, text] of Object.entries(SIZES)) {
   test(`symbols sit on the middle of the letters beside them (${size} rules text)`, async ({ page }) => {
     await cardInEditor(page);
     await page.fill('input[name="name"]', "Prism Adept");
-    await page.fill('input[name="mana_cost"]', "{2}{W/U}{G}");
+    await fillField(page, "mana_cost", "{2}{W/U}{G}");
     await typeLine(page, "Creature — Elf Druid");
-    await page.fill('textarea[name="rules_text"]', text);
+    await fillField(page, "rules_text", text);
     await expect(page.locator(".preview .mtg-rules .mana").first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    // Measured on the printed card, as the set page draws it: on the editor's card the name is a field.
+    await toSet(page);
     await page.evaluate(() => document.fonts.ready);
     const found = await symbolOffsets(page);
     expect(found.rules.length, "the sample has symbols to measure").toBeGreaterThanOrEqual(3);
@@ -176,7 +179,8 @@ const KEY_TOLERANCE = 0.5;
 
 test("a symbol in the popup sits in the middle of its key", async ({ page }) => {
   await cardInEditor(page);
-  await page.getByRole("button", { name: "Insert a symbol into the rules text" }).click();
+  await openField(page, "rules_text");
+  await page.getByRole("button", { name: "Symbols", exact: true }).click();
   await expect(page.locator(".symbol-popup .symbol-key").first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   const offsets = await page.evaluate(() => {
@@ -199,12 +203,12 @@ test("a symbol in the popup sits in the middle of its key", async ({ page }) => 
 
 test("a symbol is the size of the text beside it, so small text does not get a big disc", async ({ page }) => {
   await cardInEditor(page);
-  await page.fill('textarea[name="rules_text"]', SIZES.large);
+  await fillField(page, "rules_text", SIZES.large);
   await expect(page.locator(".preview .mtg-rules .mana").first()).toBeVisible();
   const discAt = async () => page.locator(".preview .mtg-rules .ms-tap").first().evaluate((el) => el.getBoundingClientRect().height);
   const textAt = async () => page.locator(".preview .mtg-rules p").first().evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
   const [bigDisc, bigText] = [await discAt(), await textAt()];
-  await page.fill('textarea[name="rules_text"]', SIZES.small);
+  await fillField(page, "rules_text", SIZES.small);
   await expect.poll(textAt).toBeLessThan(bigText);
   const [smallDisc, smallText] = [await discAt(), await textAt()];
   expect(smallDisc).toBeLessThan(bigDisc);

@@ -143,6 +143,46 @@ export function symbolsMatching(query, forCost = false) {
   return hits.toSorted((a, b) => symbolLabel(a).length - symbolLabel(b).length).slice(0, 30).map(symbolLabel);
 }
 
+/**
+ * Every symbol, in the groups the picker shows them in, as the labels that go between braces:
+ * the basics and numbers, hybrids, Phyrexian, and the rest. A cost leaves out tap, untap and chaos.
+ */
+const isBasic = (label) => /^(\d+|[WUBRGCXYZ])$/.test(label);
+const isPhyrexian = (label) => label.includes("/") && label.endsWith("/P");
+const isHybrid = (label) => label.includes("/") && !isPhyrexian(label);
+
+export function symbolGroups(forCost = false) {
+  const labels = SYMBOL_KEYS.filter((key) => !(forCost && NOT_IN_COST.has(key))).map(symbolLabel);
+  const [basic, hybrid, phyrexian] = [isBasic, isHybrid, isPhyrexian];
+  return [
+    // The colours first, as they are printed, then the numbers.
+    { id: "basic", label: "Mana", symbols: labels.filter(basic).toSorted((a, b) => Number(/^\d/.test(a)) - Number(/^\d/.test(b))) },
+    { id: "hybrid", label: "Hybrid", symbols: labels.filter(hybrid) },
+    { id: "phyrexian", label: "Phyrexian", symbols: labels.filter(phyrexian) },
+    { id: "other", label: "Other", symbols: labels.filter((label) => !basic(label) && !hybrid(label) && !phyrexian(label)) },
+  ].filter((group) => group.symbols.length);
+}
+
+/**
+ * A line split where `[b]`, `[i]` and `[u]` switch bold, italic and underline on and off:
+ * `a [b]b[/b]` -> [{text: "a "}, {text: "b", b: true}]. A tag is never shown; one left open
+ * runs to the end of the line.
+ */
+export function formatted(line) {
+  const text = String(line ?? "");
+  const segments = [];
+  const on = { b: false, i: false, u: false };
+  let last = 0;
+  const push = (to) => { if (to > last) segments.push({ text: text.slice(last, to), ...on }); };
+  for (const match of text.matchAll(/\[(\/?)([biu])\]/gi)) {
+    push(match.index);
+    on[match[2].toLowerCase()] = !match[1];
+    last = match.index + match[0].length;
+  }
+  push(text.length);
+  return segments;
+}
+
 const KNOWN = new Set(SYMBOL_KEYS);
 const ALIASES = { t: "tap", q: "untap" };
 
