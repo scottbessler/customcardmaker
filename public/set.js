@@ -67,12 +67,94 @@ function fitTemplate(card, template) {
   return next;
 }
 
+const CARD_STRUCTURES = [
+  ["standard", "Standard", "One full card face"],
+  ["split", "Split", "Left and right on one face"],
+  ["double", "Double-faced", "A front and a back"],
+];
+const FACE_STRUCTURES = CARD_STRUCTURES.slice(0, 2);
+const needsHalf = (template) => template?.requires.includes("half") ?? false;
+const namedTemplate = (face) => allTemplates().find((template) => template.id === face.template);
+
+function withFaceStructure(face, mode) {
+  const template = namedTemplate(face);
+  if (mode === "split") {
+    if (face.half && needsHalf(template)) return face;
+    return fitTemplate(face, allTemplates().find(({ id }) => id === "split"));
+  }
+  return { ...face, half: null, template: needsHalf(template) ? "" : face.template };
+}
+
+function StructureOptions({ name, label, options, value, onChange }) {
+  return html`<fieldset class="tints structure-options">
+    <legend>${label}</legend>
+    ${options.map(([id, title, description]) => html`<label class="tint-option">
+      <input type="radio" name=${name} value=${id} checked=${value === id} onChange=${() => onChange(id)} />
+      <span>${title}</span>
+      ${name === "structure" ? html`<small aria-hidden="true">${description}</small>` : null}
+    </label>`)}
+  </fieldset>`;
+}
+
+function CardSetup({ initial, creating, onApply, onCancel }) {
+  const [structure, setStructure] = useState(initial.back ? "double" : initial.half ? "split" : "standard");
+  const [front, setFront] = useState(initial.half ? "split" : "standard");
+  const [back, setBack] = useState(initial.back?.half ? "split" : "standard");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const ref = useRef(null);
+  useLayoutEffect(() => { ref.current.showModal(); }, []);
+  const close = () => { ref.current.close(); onCancel(); };
+  const double = structure === "double";
+  const frontMode = double ? front : structure;
+  const removed = [
+    initial.half && frontMode === "standard" ? "the front’s second half" : "",
+    initial.back && !double ? "the back face" : "",
+    double && initial.back?.half && back === "standard" ? "the back’s second half" : "",
+  ].filter(Boolean);
+  async function apply(event) {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setError("");
+    const card = {
+      ...withFaceStructure(initial, frontMode),
+      back: double ? withFaceStructure(initial.back ?? blankFace(initial.rarity), back) : null,
+    };
+    try {
+      await onApply(cleanCard(card));
+      close();
+    } catch (failure) {
+      setError(failure.message);
+      setSaving(false);
+    }
+  }
+
+  return html`<dialog ref=${ref} class="confirm-dialog structure-dialog" aria-labelledby="structure-title"
+    onCancel=${(event) => { event.preventDefault(); if (!saving) close(); }}>
+    <form onSubmit=${apply}>
+      <h2 id="structure-title">Card setup</h2>
+      <${StructureOptions} name="structure" label="Card structure" options=${CARD_STRUCTURES} value=${structure} onChange=${setStructure} />
+      ${double ? html`<div class="face-structures">
+        <${StructureOptions} name="front-structure" label="Front" options=${FACE_STRUCTURES} value=${front} onChange=${setFront} />
+        <${StructureOptions} name="back-structure" label="Back" options=${FACE_STRUCTURES} value=${back} onChange=${setBack} />
+      </div>` : null}
+      ${removed.length ? html`<p class="muted" role="status">Applying this change removes ${removed.join(" and ")} and its contents.</p>` : null}
+      ${error ? html`<p class="error" role="alert">${error}</p>` : null}
+      <footer>
+        <button type="button" class="quiet" disabled=${saving} onClick=${close}>Cancel</button>
+        <button type="submit" disabled=${saving}>${creating ? "Start editing" : "Apply structure"}</button>
+      </footer>
+    </form>
+  </dialog>`;
+}
+
 function cardSides(card) {
   return [
-    { path: [], label: "Front" },
-    ...(card.half ? [{ path: ["half"], label: INSET_TYPES[card.template]?.label ?? "2nd half" }] : []),
+    { path: [], label: card.half && !card.back && !INSET_TYPES[card.template] ? "Left" : "Front" },
+    ...(card.half ? [{ path: ["half"], label: INSET_TYPES[card.template]?.label ?? (card.back ? "Front right" : "Right") }] : []),
     ...(card.back ? [{ path: ["back"], label: "Back" }] : []),
-    ...(card.back?.half ? [{ path: ["back", "half"], label: `Back ${INSET_TYPES[card.back.template]?.label ?? "2nd half"}` }] : []),
+    ...(card.back?.half ? [{ path: ["back", "half"], label: `Back ${INSET_TYPES[card.back.template]?.label ?? "right"}` }] : []),
   ];
 }
 
@@ -85,7 +167,7 @@ function SideTabs({ card, side, onSide }) {
   </div>`;
 }
 
-function TemplateSetup({ initial, initialSide, template, symbol, creating, onApply, onCancel }) {
+function FaceOptions({ initial, initialSide, template, symbol, onApply, onCancel }) {
   const [draft, setDraft] = useState(initial);
   const [side, setSide] = useState(initialSide);
   const [saving, setSaving] = useState(false);
@@ -97,7 +179,6 @@ function TemplateSetup({ initial, initialSide, template, symbol, creating, onApp
   const isHalf = side.at(-1) === "half";
   const parent = isHalf ? faceOf(draft, side.slice(0, -1)) : null;
   const inset = INSET_TYPES[parent?.template];
-  const allowed = side.length ? ["half"] : ["back", "half"];
   const selected = allTemplates().find((t) => t.id === (card.template || template));
   const change = (next) => setDraft(replaceFace(draft, side, next));
   const lock = (id) => selected.requires.includes(id) ? "Required" : selected.excludes.includes(id) ? "Unavailable" : "";
@@ -108,17 +189,7 @@ function TemplateSetup({ initial, initialSide, template, symbol, creating, onApp
   return html`<dialog ref=${ref} class="confirm-dialog template-setup" aria-labelledby="template-title"
     onCancel=${(e) => { e.preventDefault(); if (!saving) cancel(); }}>
     <div>
-      <h2 id="template-title">${creating ? "Set up your card" : "Edit card template"}</h2>
-      <fieldset class="tints features">
-        <legend>Card structure</legend>
-        <label class="tint-option">
-          <input type="checkbox" name="feature-back" checked=${Boolean(draft.back)} onChange=${(event) => {
-            const back = event.currentTarget.checked ? initial.back ?? blankFace(draft.rarity) : null;
-            if (!back && side[0] === "back") setSide([]);
-            setDraft({ ...draft, back });
-          }} />Back face
-        </label>
-      </fieldset>
+      <h2 id="template-title">Template and fields</h2>
       <${SideTabs} card=${draft} side=${side} onSide=${setSide} />
       ${isHalf ? html`<${Field} label="Half type">
         ${inset ? html`<select value=${card.type_line} onChange=${(event) => change({ ...card, type_line: event.currentTarget.value })}>
@@ -129,7 +200,7 @@ function TemplateSetup({ initial, initialSide, template, symbol, creating, onApp
           onInput=${(event) => change({ ...card, type_line: event.currentTarget.value })} />`}
       <//>` : html`<fieldset class="looks">
         <legend>Template</legend>
-        ${allTemplates().filter((t) => t.requires.every((id) => !["back", "half"].includes(id) || allowed.includes(id))).map((t) => {
+        ${allTemplates().filter((t) => needsHalf(t) === Boolean(card.half) && !t.requires.includes("back")).map((t) => {
           const next = fitTemplate(card, t);
           return html`<label class=${`look-option${selected === t ? " chosen" : ""}`}>
             <input type="radio" name="template" value=${t.id} checked=${selected === t} onChange=${() => change(next)} />
@@ -138,17 +209,12 @@ function TemplateSetup({ initial, initialSide, template, symbol, creating, onApp
           </label>`;
         })}
       </fieldset>
-      <fieldset class="tints features">
+      `}
+      ${!inset ? html`<fieldset class="tints features">
         <legend>Features</legend>
         ${choices.features.map(({ id, label }) => toggle(id, label, card.features.includes(id), (on) =>
           change({ ...card, features: on ? [...card.features, id] : card.features.filter((f) => f !== id) })))}
-      </fieldset>
-      <${Field} label="Type line"><input value=${card.type_line} maxLength=${limits.type_line}
-        onInput=${(event) => change({ ...card, type_line: event.currentTarget.value })} /><//>
-      ${card.half ? html`<fieldset class="tints features">
-        <legend>Second half</legend>
-        ${toggle("half", "Second half", true, () => change({ ...card, half: null }))}
-      </fieldset>` : null}`}
+      </fieldset>` : null}
       ${error ? html`<p class="error" role="alert">${error}</p>` : null}
       <footer>
         <button type="button" class="quiet" disabled=${saving} onClick=${cancel}>Cancel</button>
@@ -162,7 +228,7 @@ function TemplateSetup({ initial, initialSide, template, symbol, creating, onApp
             setError(e.message);
             setSaving(false);
           }
-        }}>${creating ? "Start editing" : "Apply changes"}</button>
+        }}>Apply changes</button>
       </footer>
     </div>
   </dialog>`;
@@ -444,6 +510,7 @@ function SetPage() {
   // Which face of a double-faced card is being edited.
   const [side, setSide] = useState([]);
   const [setup, setSetup] = useState(null);
+  const [faceOptions, setFaceOptions] = useState(null);
   const [artOpen, setArtOpen] = useState(false);
   const [textEdit, setTextEdit] = useState(null);
   const [status, setStatus] = useState("");
@@ -730,7 +797,7 @@ function SetPage() {
           onClick=${bulk ? () => togglePicked(c.id) : async () => { await flush(); setSelected(c.id); }}
         />
       </div>`)}
-      ${bulk ? null : html`<button type="button" class="add-card" onClick=${() => setSetup({ initial: blankFace(), initialSide: [] })}><span class="plus">+</span>Add card</button>`}
+      ${bulk ? null : html`<button type="button" class="add-card" onClick=${() => setSetup({ initial: blankFace() })}><span class="plus">+</span>Add card</button>`}
     </section>
 
     ${bulk
@@ -752,7 +819,8 @@ function SetPage() {
           <div class="editing">
             <div class="faces">
               <${SideTabs} card=${current.card} side=${side} onSide=${setSide} />
-              <button type="button" class="quiet edit-template" onClick=${() => setSetup({ initial: current.card, initialSide: side, id: current.id })}>Edit card template</button>
+              <button type="button" class="quiet edit-structure" onClick=${() => setSetup({ initial: current.card, id: current.id })}>Card setup</button>
+              <button type="button" class="quiet edit-template" onClick=${() => setFaceOptions({ initial: current.card, initialSide: side, id: current.id })}>Template and fields</button>
               ${hasArtControl ? null : html`<button type="button" class="quiet" onClick=${() => openArt(side)}>Edit art</button>`}
             </div>
             <${Editor}
@@ -772,7 +840,9 @@ function SetPage() {
         </section>`
       : html`<p class="muted empty">No cards yet. Add the first one.</p>`}
 
-    ${setup ? html`<${TemplateSetup} ...${setup} template=${set.default_template} symbol=${set.symbol} creating=${!setup.id}
+    ${faceOptions ? html`<${FaceOptions} ...${faceOptions} template=${set.default_template} symbol=${set.symbol}
+      onCancel=${() => setFaceOptions(null)} onApply=${(card) => edit(faceOptions.id, card)} />` : null}
+    ${setup ? html`<${CardSetup} initial=${setup.initial} creating=${!setup.id}
       onCancel=${() => setSetup(null)} onApply=${async (card) => {
         if (!setup.id) return addCard(card);
         if (!faceOf(card, side)) setSide([]);

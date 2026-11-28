@@ -18,12 +18,13 @@ test("a card can be given a back face, turned over, and keeps both", async ({ pa
   const preview = page.locator(".preview .mtg-card");
   await expect(preview).not.toHaveAttribute("data-face", /.*/);
 
+  await page.getByRole("button", { name: "Card setup" }).click();
+  await page.getByRole("radio", { name: "Double-faced" }).check();
+  await page.getByRole("button", { name: "Apply structure" }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await page.click(".edit-template");
-  await page.check('input[name="feature-back"]');
-  await page.getByRole("dialog").getByRole("button", { name: "Back", exact: true }).click();
   await page.check('input[name="feature-power_toughness"]');
   await page.click(".apply-template");
-  await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(preview).toHaveAttribute("data-face", "back");
   await expect(page.locator(".face-tab.chosen")).toHaveText("Back");
   // The back is a blank card of its own, and keeps the front's colour while it has no cost.
@@ -55,10 +56,15 @@ test("a card can be given a back face, turned over, and keeps both", async ({ pa
   await expect(page.locator(".preview .mtg-title")).toHaveText("Night Side");
   await expect(page.locator(".preview .mtg-pt")).toHaveText("3/3");
 
-  await page.click(".edit-template");
-  await page.getByRole("dialog").getByRole("button", { name: "Front", exact: true }).click();
-  await page.uncheck('input[name="feature-back"]');
-  await page.click(".apply-template");
+  await page.getByRole("button", { name: "Card setup" }).click();
+  await page.getByRole("radio", { name: "Standard", exact: true }).first().check();
+  const setup = page.getByRole("dialog", { name: "Card setup" });
+  await expect(setup.getByRole("status")).toContainText("removes the back face");
+  await setup.getByRole("button", { name: "Cancel" }).click();
+  await expect(preview.locator(".mtg-title")).toHaveText("Night Side");
+  await page.getByRole("button", { name: "Card setup" }).click();
+  await page.getByRole("radio", { name: "Standard", exact: true }).first().check();
+  await page.getByRole("button", { name: "Apply structure" }).click();
   await expect(page.locator(".face-tab")).toHaveCount(0);
   await expect(page.locator(".flip-card")).toHaveCount(0);
   await expect(page.locator(".preview .mtg-title")).toHaveText("Day Side");
@@ -90,13 +96,9 @@ test("an imported double-faced card is one card with both faces", async ({ page 
 test("a public set's double-faced card can be turned over by a visitor", async ({ page }) => {
   await newSet(page, "PUB");
   await page.click(".add-card");
+  await page.getByRole("radio", { name: "Double-faced" }).check();
   await page.getByRole("button", { name: "Start editing" }).click();
   await page.fill('input[name="name"]', "Public Day");
-  await page.click(".edit-template");
-  await page.check('input[name="feature-back"]');
-  await page.getByRole("dialog").getByRole("button", { name: "Back", exact: true }).click();
-  await page.check('input[name="feature-power_toughness"]');
-  await page.click(".apply-template");
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await page.fill('input[name="name"]', "Public Night");
   await expect(page.locator(".save-state")).toHaveText(/Saved/);

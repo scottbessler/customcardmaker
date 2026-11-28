@@ -78,11 +78,13 @@ nothing about real Magic cards.
   template names what the card needs and what it cannot draw, and a card may not name one that
   cannot draw what it has (400). A two-halved layout (a split, adventure or prepared card) draws
   the card's second **half** beside its own, so the card is one document with a `half` — which is
-  not a `back` (R13). **Add card** opens template setup before fields or art. Choose
-  a template by thumbnail, configure features and faces, then **Start editing**.
-  **Edit card template** reopens setup for an existing card. Template requirements
-  turn on and lock matching features or faces. Exclusions turn them off and lock
-  them. Apply keeps compatible content. Cancel discards setup changes. The editor
+  not a `back` (R13). **Add card** opens **Card setup** before fields or art. Choose
+  exactly one structure: Standard (one face), Split (left and right on one
+  face), or Double-faced (front and back). A double-faced card chooses Standard
+  or Split for each face independently, both Standard by default. Card setup
+  warns before applying a change that removes a face or half. **Template and
+  fields** in the editor offers templates for the selected structure and locks
+  their required or excluded features. The editor
   shows a colour chip for each frame colour plus Auto. An unknown template or frame is a
   400. The gallery draws a public set with its default. (`src/card.rs`, `public/card-face.js`)
 - **R15.** Rules text starts at the top of its box. Native frames use layered
