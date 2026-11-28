@@ -14,6 +14,13 @@ use uuid::Uuid;
 const WINDOW: Duration = Duration::from_secs(600);
 const CLEANUPS: usize = 12;
 const EXTENSIONS: usize = 3;
+const FULL_ART_PROMPT: &str = "Outpaint this illustration for a full-bleed card face. \
+    Keep the complete original illustration centered at its original proportions, fitting it \
+    within the central 55% of the output width and height. Continue the existing background \
+    out to all four edges, with substantial added space above, below, left, and right so the \
+    image can be reframed in either direction. Preserve the original subject, pose, and style. \
+    Fill the entire canvas with background and illustration. Omit borders, lettering, card \
+    elements, blank margins, and transparency. Return one image.";
 const MAX_REPLY: usize = 8 * 1024 * 1024;
 const UNAVAILABLE: &str = "The AI service could not provide a suggestion. Try again.";
 
@@ -116,22 +123,24 @@ impl OpenRouter {
         bytes: &[u8],
         aspect: &str,
     ) -> Result<(&'static str, Vec<u8>), AppError> {
-        if !matches!(aspect, "16:9" | "1:1" | "3:4") {
+        if !matches!(aspect, "16:9" | "1:1" | "3:4" | "4:3") {
             return Err(AppError::bad_request(
                 "Choose a supported art aspect ratio.",
             ));
         }
         self.reserve(owner, true)?;
         let image_url = format!("data:{content_type};base64,{}", STANDARD.encode(bytes));
-        let data = self.complete(json!({
-            "model": self.image_model,
-            "modalities": ["image", "text"],
-            "image_config": {"aspect_ratio": aspect},
-            "messages": [{"role":"user", "content":[
-                {"type":"text", "text":"Outpaint this illustration. Expand the canvas and continue its existing background around all four sides. Keep the original subject, pose, composition and style, with the original illustration centered inside the wider surroundings. The original scene should occupy about three quarters of the final image. Add only the extended background. Return one image."},
-                {"type":"image_url","image_url":{"url":image_url}}
-            ]}]
-        })).await?;
+        let data = self
+            .complete(json!({
+                "model": self.image_model,
+                "modalities": ["image", "text"],
+                "image_config": {"aspect_ratio": aspect},
+                "messages": [{"role":"user", "content":[
+                    {"type":"text", "text": FULL_ART_PROMPT},
+                    {"type":"image_url","image_url":{"url":image_url}}
+                ]}]
+            }))
+            .await?;
         let unavailable = || AppError::bad_gateway("The AI service did not return a usable image.");
         let url = data["choices"][0]["message"]["images"][0]["image_url"]["url"]
             .as_str()

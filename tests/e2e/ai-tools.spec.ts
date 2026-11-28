@@ -1,10 +1,10 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
 
-async function openCard(page) {
+async function openCard(page, layout = {}) {
   await registerUser(page);
   const set = await (await page.request.post("/api/sets", { data: { name: "AI tools", code: "AIT" } })).json();
-  const card = await (await page.request.post(`/api/sets/${set.id}/cards`, { data: { name: "Draft", rules_text: "{T}: draw a card" } })).json();
+  const card = await (await page.request.post(`/api/sets/${set.id}/cards`, { data: { name: "Draft", rules_text: "{T}: draw a card", ...layout } })).json();
   await page.goto(`/sets/${set.id}/cards/${card.id}`);
 }
 
@@ -50,7 +50,11 @@ test("extended artwork is reviewed before it replaces the original", async ({ pa
   const preview = page.locator(".preview .mtg-art");
   await expect(preview).toHaveCSS("background-image", /api\/art/);
   const original = (await preview.getAttribute("style"))!.match(/\/api\/art\/[0-9a-f-]+/)![0];
-  await page.getByRole("button", { name: "Extend background" }).click();
+  const [request] = await Promise.all([
+    page.waitForRequest((entry) => entry.url().endsWith("/api/ai/extend-art")),
+    page.getByRole("button", { name: "Extend background" }).click(),
+  ]);
+  expect(request.postDataJSON()).toMatchObject({ aspect: "3:4" });
   const proposed = page.getByRole("img", { name: "Extended art" });
   await expect(proposed).toBeVisible();
   const replacement = (await proposed.getAttribute("src"))!;
@@ -69,4 +73,16 @@ test("extended artwork is reviewed before it replaces the original", async ({ pa
   } finally {
     await other.close();
   }
+});
+
+test("background extension uses a full-card landscape aspect on a wide face", async ({ page }) => {
+  await openCard(page, { template: "landscape", half: { name: "Other half" } });
+  await page.locator(".preview").getByRole("button", { name: "Edit card art", exact: true }).click();
+  await page.setInputFiles('input[name="art"]', { name: "art.png", mimeType: "image/png", buffer: PNG });
+  const [request] = await Promise.all([
+    page.waitForRequest((entry) => entry.url().endsWith("/api/ai/extend-art")),
+    page.getByRole("button", { name: "Extend background" }).click(),
+  ]);
+  expect(request.postDataJSON()).toMatchObject({ aspect: "4:3" });
+  await expect(page.getByRole("img", { name: "Extended art" })).toBeVisible();
 });
