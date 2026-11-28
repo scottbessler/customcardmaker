@@ -167,7 +167,7 @@ function SideTabs({ card, side, onSide }) {
   </div>`;
 }
 
-function FaceOptions({ initial, initialSide, template, symbol, onApply, onCancel }) {
+function FaceOptions({ initial, initialSide, template, symbol, symbolSvg, onApply, onCancel }) {
   const [draft, setDraft] = useState(initial);
   const [side, setSide] = useState(initialSide);
   const [saving, setSaving] = useState(false);
@@ -204,7 +204,7 @@ function FaceOptions({ initial, initialSide, template, symbol, onApply, onCancel
           const next = fitTemplate(card, t);
           return html`<label class=${`look-option${selected === t ? " chosen" : ""}`}>
             <input type="radio" name="template" value=${t.id} checked=${selected === t} onChange=${() => change(next)} />
-            <span class="look-thumb"><${CardFace} card=${{ ...cleanCard(next), art_is_card: false }} template=${template} symbol=${symbol} /></span>
+            <span class="look-thumb"><${CardFace} card=${{ ...cleanCard(next), art_is_card: false }} template=${template} symbol=${symbol} symbolSvg=${symbolSvg} /></span>
             <span class="look-name">${t.label}</span>
           </label>`;
         })}
@@ -673,6 +673,24 @@ function SetPage() {
     }
   }
 
+  async function uploadSymbol(event) {
+    const input = event.currentTarget;
+    const file = input.files[0];
+    if (!file) return;
+    if (file.size > 16 * 1024 || !file.size) {
+      input.value = "";
+      setError("Choose an SVG up to 16 KiB.");
+      return;
+    }
+    try {
+      await patchSet({ symbol_svg: await file.text() });
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      input.value = "";
+    }
+  }
+
   async function patchSet(patch) {
     try {
       const set = await api("PATCH", `/api/sets/${setId}`, patch);
@@ -754,12 +772,16 @@ function SetPage() {
             ${allTemplates().filter(isLook).map(({ id, label }) => html`<option value=${id} selected=${id === set.default_template}>${label}</option>`)}
           </select>
         </label>
-        <label class="default-look">Set symbol
+        <label class="default-look">${set.symbol_svg ? "Fallback set symbol" : "Set symbol"}
           <select name="set-symbol" value=${set.symbol} onChange=${(e) => patchSet({ symbol: e.currentTarget.value })}>
             ${setSymbols.map(([id, label]) =>
               html`<option value=${id} selected=${id === set.symbol}>${label}</option>`)}
           </select>
         </label>
+        <label class="default-look symbol-upload">${set.symbol_svg ? "Replace custom symbol (SVG)" : "Upload custom symbol (SVG)"}
+          <input type="file" name="set-symbol-svg" accept=".svg,image/svg+xml" onChange=${uploadSymbol} />
+        </label>
+        ${set.symbol_svg ? html`<button type="button" class="quiet" onClick=${() => patchSet({ symbol_svg: "" })}>Remove custom symbol</button>` : null}
         <label class="public-toggle">
           <input type="checkbox" name="public" checked=${set.public} onChange=${(e) => patchSet({ public: e.currentTarget.checked })} />
           <span>Show this set in the public gallery</span>
@@ -790,7 +812,7 @@ function SetPage() {
         <${CardFace}
           card=${c.card}
           template=${set.default_template}
-          code=${set.code} symbol=${set.symbol}
+          code=${set.code} symbol=${set.symbol} symbolSvg=${set.symbol_svg}
           number=${c.position}
           total=${cards.length}
           selected=${bulk ? picked.has(c.id) : c.id === selected}
@@ -806,7 +828,7 @@ function SetPage() {
       ? html`<section class="creator">
           <div class="stage">
             <div class="preview"><${CardFace} card=${current.card} flipped=${turned} template=${set.default_template}
-              code=${set.code} symbol=${set.symbol} number=${current.position} total=${cards.length}
+              code=${set.code} symbol=${set.symbol} symbolSvg=${set.symbol_svg} number=${current.position} total=${cards.length}
               onArt=${(half) => openArt(half ? [...visibleSide, "half"] : visibleSide)} editPart=${editPart} /></div>
             <div class="stage-actions">
               ${current.card.back
@@ -840,7 +862,7 @@ function SetPage() {
         </section>`
       : html`<p class="muted empty">No cards yet. Add the first one.</p>`}
 
-    ${faceOptions ? html`<${FaceOptions} ...${faceOptions} template=${set.default_template} symbol=${set.symbol}
+    ${faceOptions ? html`<${FaceOptions} ...${faceOptions} template=${set.default_template} symbol=${set.symbol} symbolSvg=${set.symbol_svg}
       onCancel=${() => setFaceOptions(null)} onApply=${(card) => edit(faceOptions.id, card)} />` : null}
     ${setup ? html`<${CardSetup} initial=${setup.initial} creating=${!setup.id}
       onCancel=${() => setSetup(null)} onApply=${async (card) => {

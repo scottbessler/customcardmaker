@@ -142,6 +142,8 @@ pub struct SetPatch {
     /// The template a card with none of its own wears in this set.
     default_template: Option<String>,
     symbol: Option<String>,
+    /// An empty string restores the preset mark.
+    symbol_svg: Option<String>,
 }
 
 pub async fn patch_set(
@@ -164,12 +166,16 @@ pub async fn patch_set(
     {
         return Err(AppError::bad_request("That is not a set symbol.").into());
     }
+    if let Some(svg) = body.symbol_svg.as_deref().filter(|svg| !svg.is_empty()) {
+        crate::set_symbol::validate(svg)?;
+    }
     let changes = sets::SetChanges {
         name,
         code,
         public: body.public,
         default_template: body.default_template,
         symbol: body.symbol,
+        symbol_svg: body.symbol_svg,
     };
     s.sets
         .rename(me, id, changes)

@@ -12,6 +12,7 @@ pub mod openverse;
 pub mod render;
 pub mod routes;
 pub mod session;
+mod set_symbol;
 pub mod sets;
 pub mod template;
 pub mod users;

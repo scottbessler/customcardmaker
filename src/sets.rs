@@ -35,6 +35,8 @@ pub struct SetSummary {
     /// The template a card with none of its own wears.
     pub default_template: String,
     pub symbol: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub symbol_svg: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -54,6 +56,7 @@ pub struct SetChanges {
     /// Already checked against `card::is_template`.
     pub default_template: Option<String>,
     pub symbol: Option<String>,
+    pub symbol_svg: Option<String>,
 }
 
 /// Where a bulk transfer puts its cards.
@@ -123,11 +126,12 @@ fn summary(row: &rusqlite::Row<'_>) -> rusqlite::Result<SetSummary> {
         public: row.get::<_, i64>(5)? != 0,
         default_template: row.get(6)?,
         symbol: row.get(7)?,
+        symbol_svg: row.get(8)?,
     })
 }
 
 const SUMMARY: &str = "SELECT s.id, s.name, s.code, s.updated_at,
-        (SELECT COUNT(*) FROM cards c WHERE c.set_id = s.id), s.is_public, s.default_template, s.symbol
+        (SELECT COUNT(*) FROM cards c WHERE c.set_id = s.id), s.is_public, s.default_template, s.symbol, s.symbol_svg
     FROM sets s";
 
 /// How many sets the gallery's front page shows.
@@ -148,6 +152,8 @@ pub struct GalleryEntry {
     /// What a card with no template of its own looks like in this set.
     pub default_template: String,
     pub symbol: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub symbol_svg: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -166,6 +172,8 @@ pub struct GalleryDetail {
     pub updated_at: String,
     pub default_template: String,
     pub symbol: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub symbol_svg: String,
     pub cards: Vec<GalleryCard>,
 }
 
@@ -365,7 +373,8 @@ impl SetStore {
                     "UPDATE sets SET name = COALESCE(?2, name), code = COALESCE(?3, code),
                             is_public = COALESCE(?6, is_public),
                             default_template = COALESCE(?7, default_template),
-                            symbol = COALESCE(?8, symbol), updated_at = ?4
+                            symbol = COALESCE(?8, symbol),
+                            symbol_svg = COALESCE(?9, symbol_svg), updated_at = ?4
                      WHERE id = ?1 AND owner_id = ?5",
                     params![
                         id,
@@ -375,7 +384,8 @@ impl SetStore {
                         owner.to_string(),
                         changes.public,
                         changes.default_template,
-                        changes.symbol
+                        changes.symbol,
+                        changes.symbol_svg
                     ],
                 )?;
                 if changed == 0 {
@@ -526,7 +536,7 @@ impl SetStore {
                             (SELECT COUNT(*) FROM cards c WHERE c.set_id = s.id),
                             u.display_name,
                             (SELECT doc FROM cards c WHERE c.set_id = s.id ORDER BY position LIMIT 1),
-                            s.default_template, s.symbol
+                            s.default_template, s.symbol, s.symbol_svg
                      FROM sets s JOIN users u ON u.id = s.owner_id
                      WHERE s.is_public = 1
                        AND EXISTS (SELECT 1 FROM cards c WHERE c.set_id = s.id)
@@ -553,6 +563,7 @@ impl SetStore {
                             .context("card document is not valid")?,
                         default_template: row.get(7)?,
                         symbol: row.get(8)?,
+                        symbol_svg: row.get(9)?,
                     });
                 }
                 Ok(entries)
@@ -568,7 +579,7 @@ impl SetStore {
                 let id = id.to_string();
                 let head = c
                     .query_row(
-                        "SELECT s.name, s.code, s.updated_at, u.display_name, s.default_template, s.symbol
+                        "SELECT s.name, s.code, s.updated_at, u.display_name, s.default_template, s.symbol, s.symbol_svg
                          FROM sets s JOIN users u ON u.id = s.owner_id
                          WHERE s.id = ?1 AND s.is_public = 1",
                         [&id],
@@ -580,11 +591,12 @@ impl SetStore {
                                 row.get::<_, String>(3)?,
                                 row.get::<_, String>(4)?,
                                 row.get::<_, String>(5)?,
+                                row.get::<_, String>(6)?,
                             ))
                         },
                     )
                     .optional()?;
-                let Some((name, code, updated_at, by, default_template, symbol)) = head else {
+                let Some((name, code, updated_at, by, default_template, symbol, symbol_svg)) = head else {
                     return Ok(None);
                 };
                 let mut stmt = c.prepare(
@@ -607,6 +619,7 @@ impl SetStore {
                     updated_at,
                     default_template,
                     symbol,
+                    symbol_svg,
                     cards,
                 }))
             })
