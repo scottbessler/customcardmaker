@@ -303,6 +303,12 @@ function EditorPage() {
   };
   const faces = current.card.back ? [[], ["back"]] : [[]];
 
+  const actions = html`
+    <button type="button" class="quiet edit-structure" onClick=${() => setSetup({ initial: current.card, id: current.id })}>Card setup</button>
+    <button type="button" class="quiet edit-frame" onClick=${() => setFrameOpen(true)}>Frame</button>
+    ${hasArtControl ? null : html`<button type="button" class="quiet" onClick=${() => openArt(side)}>Edit art</button>`}
+    <button type="button" class="quiet duplicate-card" onClick=${() => duplicate(current.card)}>Duplicate</button>
+    <button type="button" class="quiet danger-quiet delete-card" onClick=${() => setConfirming("card")}>Delete</button>`;
   return html`
     <nav class="crumbs" aria-label="Where you are">
       <a class="back-to-set" ...${link(`/sets/${setId}`)}>← ${set.name}</a>
@@ -328,15 +334,9 @@ function EditorPage() {
         </div>
         <div class="card-tools">
           <${SideTabs} card=${current.card} side=${side} onSide=${setSide} />
-          <div class="tool-buttons">
-            <button type="button" class="quiet edit-structure" onClick=${() => setSetup({ initial: current.card, id: current.id })}>Card setup</button>
-            <button type="button" class="quiet edit-frame" onClick=${() => setFrameOpen(true)}>Frame</button>
-            ${hasArtControl ? null : html`<button type="button" class="quiet" onClick=${() => openArt(side)}>Edit art</button>`}
-            <button type="button" class="quiet duplicate-card" onClick=${() => duplicate(current.card)}>Duplicate</button>
-            <button type="button" class="quiet danger-quiet delete-card" onClick=${() => setConfirming("card")}>Delete</button>
-          </div>
           ${aiEnabled && fieldsFor(editing.features).some((f) => f.key === "rules_text")
-            ? html`<${RulesCleanup} text=${editing.rules_text} onApply=${(rules_text) => edit(current.id, replaceFace(current.card, side, { ...editing, rules_text }))} />` : null}
+            ? html`<${RulesCleanup} text=${editing.rules_text} onApply=${(rules_text) => edit(current.id, replaceFace(current.card, side, { ...editing, rules_text }))}>${actions}<//>`
+            : html`<div class="tool-buttons">${actions}</div>`}
           ${editing.features.includes("loyalty")
             ? html`<p class="muted layout-hint">One ability per line: +1: Draw a card. A line with no cost, or starting with a colon, is a static ability.</p>`
             : editing.template === "saga" || current.card.template === "saga"

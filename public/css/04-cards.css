@@ -46,7 +46,7 @@ button.mtg-card{cursor:pointer}
 /* Reminder text — the words in parentheses — is printed in italics. */
 .mtg-rules .reminder{font-style:italic}
 .mtg-flavor{margin-top:auto;padding-top:.7em;font-style:italic}
-.mtg-pt{position:absolute;right:2cqw;bottom:-2.8cqw;min-width:15cqw;padding:.8cqw 2.6cqw;border-radius:2cqw;background-color:var(--box);background-image:linear-gradient(180deg,color-mix(in srgb,var(--box) 65%,white),var(--box) 55%,color-mix(in srgb,var(--box) 85%,var(--lo)));font-size:5cqw;font-weight:800;text-align:center;line-height:1.1;box-shadow:0 0 0 .5cqw var(--card-text),0 0 0 1cqw color-mix(in srgb,var(--lo) 55%,black),0 .6cqw .8cqw 1cqw var(--shadow-40)}
+.mtg-pt{position:absolute;right:2cqw;bottom:-2.8cqw;min-width:15cqw;padding:.8cqw 2.6cqw;border-radius:2cqw;background-color:var(--box);background-image:linear-gradient(180deg,color-mix(in srgb,var(--box) 65%,white),var(--box) 55%,color-mix(in srgb,var(--box) 85%,var(--lo)));font-size:5cqw;font-weight:650;text-align:center;line-height:1.1;box-shadow:0 0 0 .5cqw var(--card-text),0 0 0 1cqw color-mix(in srgb,var(--lo) 55%,black),0 .6cqw .8cqw 1cqw var(--shadow-40)}
 .mtg-foot{position:absolute;left:2cqw;right:19cqw;bottom:-6.1cqw;display:flex;flex-direction:column;align-items:flex-start;gap:.5cqw;color:var(--card-foot-ink);font-size:2.5cqw;font-weight:700;line-height:1;letter-spacing:.02em;white-space:nowrap}
 .mtg-foot span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 /* Symbols are the Mana font's (vendor/mana-*.css); here they only take the
@@ -201,7 +201,7 @@ button.mtg-card{cursor:pointer}
 .lay-planeswalker .mtg-name{padding:0 3.4cqw}
 .lay-planeswalker .mtg-type{padding:0 3.4cqw}
 .lay-planeswalker .mtg-box{padding:1.6cqw 3cqw 1.6cqw 1.4cqw}
-.lay-planeswalker .mtg-loyalty{min-width:0;padding:0;display:flex;align-items:center;justify-content:center;font-size:6cqw;border-radius:1.4cqw}
+.lay-planeswalker .mtg-pt{min-width:0;padding:0;display:flex;align-items:center;justify-content:center;font-size:4.65cqw;border-radius:1.4cqw}
 .lay-planeswalker:has(.mtg-pt:not(.mtg-loyalty)) .mtg-foot{right:46cqw}
 /* Saga: chapters down the left, art on the right, the type line across the foot. */
 .lay-saga .mtg-name{padding:0 3.4cqw}

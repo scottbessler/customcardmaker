@@ -183,6 +183,9 @@ test("a creature planeswalker draws both stats without overlapping badges or foo
   await expect(power).toHaveText("2/3");
   await expect(loyalty).toHaveText("4");
   const [pt, badge, footer] = await Promise.all([power, loyalty, preview.locator(".mtg-foot")].map(async (part) => (await part.boundingBox())!));
+  expect(pt.width).toBeCloseTo(badge.width);
+  expect(pt.height).toBeCloseTo(badge.height);
+  expect(pt.y).toBeCloseTo(badge.y);
   expect(pt.x + pt.width).toBeLessThan(badge.x);
   expect(footer.x + footer.width).toBeLessThan(pt.x);
 });
