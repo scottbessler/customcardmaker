@@ -256,15 +256,16 @@ textarea.card-inline{display:block;flex:none;resize:none;overflow:hidden;height:
 .card-inline::placeholder{color:inherit;opacity:.45}
 .card-inline:hover{background:color-mix(in srgb,var(--gold-hi) 12%,transparent)}
 /* The type line is two runs of pills either side of a dash, each ending in the field the next word is typed in; the rarity is a select over the set mark. */
-.type-fields{display:flex;align-items:center;gap:1cqw;flex:1;min-width:0}
+.type-fields{position:relative;display:flex;align-items:center;gap:1cqw;flex:1;min-width:0;min-height:1.2em}
+.ghost{opacity:.4;font-style:italic}
 .type-words{display:flex;align-items:center;gap:.7cqw;min-width:0;flex:0 1 auto;overflow:hidden}
 .type-words-sub{flex:1 1 0}
-.type-pill{display:inline-flex;align-items:center;flex:none;padding:.15cqw .9cqw;border-radius:1.2cqw;background:color-mix(in srgb,var(--lo) 14%,transparent);box-shadow:inset 0 0 0 .2cqw color-mix(in srgb,var(--lo) 32%,transparent);white-space:nowrap;overflow:visible}
+.type-pill{display:inline-flex;align-items:center;flex:none;padding:.1cqw .6cqw;border-radius:1.2cqw;background:color-mix(in srgb,var(--lo) 14%,transparent);box-shadow:inset 0 0 0 .2cqw color-mix(in srgb,var(--lo) 32%,transparent);white-space:nowrap;overflow:visible}
 .pill-supertype{font-weight:700}
 .type-pill .pill-remove{width:0;min-height:0;padding:0;overflow:hidden;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;line-height:1;opacity:.65;cursor:pointer}
 .type-pill:hover .pill-remove,.type-pill:focus-within .pill-remove{width:2.4cqw;margin-left:.4cqw}
 @media(hover:none){.type-pill .pill-remove{width:2.4cqw;margin-left:.4cqw}}
-.type-words .card-inline{field-sizing:content;flex:1 1 auto;min-width:6cqw;width:auto;margin:0}
+.type-words .card-inline{field-sizing:content;flex:1 1 auto;min-width:3cqw;width:auto;margin:0}
 .type-words-sub .card-inline{flex:1 1 0}
 .type-dash{font-weight:500}
 .card-rarity{position:absolute;right:0;top:0;bottom:0;width:8cqw;margin:0;padding:0;border:0;background:transparent;color:transparent;opacity:0;cursor:pointer}

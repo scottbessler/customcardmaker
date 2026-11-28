@@ -1,8 +1,7 @@
-import { html, useEffect, useLayoutEffect, useRef, useState } from "/public/vendor/htm-preact.js";
+import { html, useLayoutEffect, useRef, useState } from "/public/vendor/htm-preact.js";
 import { CardFace } from "/public/card-face.js";
 import { allTemplates } from "/public/templates.js";
-import { INSET_TYPES, blankFace, choices, cleanCard, faceOf, fitTemplate, limits, namedTemplate, needsHalf, replaceFace, sameSide } from "/public/card-model.js";
-import { Field } from "/public/ui.js";
+import { INSET_TYPES, blankFace, cleanCard, fitTemplate, namedTemplate, needsHalf, sameSide } from "/public/card-model.js";
 
 const CARD_STRUCTURES = [
   ["standard", "Standard", "One full card face"],
@@ -14,14 +13,17 @@ const FACE_STRUCTURES = CARD_STRUCTURES.slice(0, 2);
 /** The templates a face of this structure may wear: a split face needs one with a second half, a single one does not. */
 const templatesFor = (mode) => allTemplates().filter((t) => needsHalf(t) === (mode === "split") && !t.requires.includes("back"));
 
-/** The template to show chosen: the one asked for if this structure allows it, else the structure's own first. */
-const templateFor = (mode, id) => templatesFor(mode).find((t) => t.id === id)?.id ?? (mode === "split" ? "split" : "");
+/** The template to show chosen: the one asked for if this structure allows it; none asked for is the set's default look. */
+const templateFor = (mode, id, fallback) => templatesFor(mode).find((t) => t.id === id)?.id ?? (mode === "split" ? "split" : fallback);
 
-/** The face as this structure and template make it. */
-function shaped(face, mode, id) {
+/** The face as this structure and template make it. A face wearing the set's own look keeps no template of its own, so it follows the set. */
+function shaped(face, mode, id, fallback) {
   const made = withFaceStructure(face, mode);
-  const template = templatesFor(mode).find((t) => t.id === templateFor(mode, id));
-  return template ? fitTemplate(made, template) : made;
+  const chosen = templateFor(mode, id, fallback);
+  const template = templatesFor(mode).find((t) => t.id === chosen);
+  if (!template) return made;
+  const fitted = fitTemplate(made, template);
+  return template.id === fallback ? { ...fitted, template: "" } : fitted;
 }
 
 export function withFaceStructure(face, mode) {
@@ -44,18 +46,24 @@ function StructureOptions({ name, label, options, value, onChange }) {
   </fieldset>`;
 }
 
-function TemplateOptions({ name, mode, value, onChange }) {
-  const options = [...(mode === "split" ? [] : [["", "Set default"]]), ...templatesFor(mode).map((t) => [t.id, t.label])];
-  return html`<fieldset class="tints structure-options template-options">
+/** The templates a face of this structure may wear, each drawn with the card as it would look in it. */
+function TemplateOptions({ name, mode, face, value, fallback, onChange, template, symbol, symbolSvg }) {
+  const chosen = templateFor(mode, value, fallback);
+  return html`<fieldset class="looks template-options">
     <legend>Template</legend>
-    ${options.map(([id, title]) => html`<label class="tint-option">
-      <input type="radio" name=${name} value=${id} checked=${templateFor(mode, value) === id} onChange=${() => onChange(id)} />
-      <span>${title}</span>
-    </label>`)}
+    ${templatesFor(mode).map((t) => {
+      const sample = fitTemplate(withFaceStructure(face, mode), t);
+      return html`<label class=${`look-option${chosen === t.id ? " chosen" : ""}`}>
+        <input type="radio" name=${name} value=${t.id} checked=${chosen === t.id} onChange=${() => onChange(t.id)} />
+        <span class="look-thumb" aria-hidden="true"><${CardFace} card=${{ ...cleanCard(sample), art_is_card: false }} template=${template} symbol=${symbol} symbolSvg=${symbolSvg} /></span>
+        <span class="look-name">${t.label}</span>
+      </label>`;
+    })}
   </fieldset>`;
 }
 
-export function CardSetup({ initial, creating, onApply, onCancel }) {
+/** What a card is made of: its structure (one face, split, double-faced) and the template each face wears. */
+export function CardSetup({ initial, creating, template, symbol, symbolSvg, onApply, onCancel }) {
   const [structure, setStructure] = useState(initial.back ? "double" : initial.half ? "split" : "standard");
   const [front, setFront] = useState(initial.half ? "split" : "standard");
   const [back, setBack] = useState(initial.back?.half ? "split" : "standard");
@@ -79,8 +87,8 @@ export function CardSetup({ initial, creating, onApply, onCancel }) {
     setSaving(true);
     setError("");
     const card = {
-      ...shaped(initial, frontMode, frontTemplate),
-      back: double ? shaped(initial.back ?? blankFace(initial.rarity), back, backTemplate) : null,
+      ...shaped(initial, frontMode, frontTemplate, template),
+      back: double ? shaped(initial.back ?? blankFace(initial.rarity), back, backTemplate, template) : null,
     };
     try {
       await onApply(cleanCard(card));
@@ -91,6 +99,8 @@ export function CardSetup({ initial, creating, onApply, onCancel }) {
     }
   }
 
+  const look = { template, symbol, symbolSvg, fallback: template };
+  const backFace = initial.back ?? blankFace(initial.rarity);
   return html`<dialog ref=${ref} class="confirm-dialog structure-dialog" aria-labelledby="structure-title"
     onCancel=${(event) => { event.preventDefault(); if (!saving) close(); }}>
     <form onSubmit=${apply}>
@@ -99,18 +109,18 @@ export function CardSetup({ initial, creating, onApply, onCancel }) {
       ${double ? html`<div class="face-structures">
         <div class="face-setup">
           <${StructureOptions} name="front-structure" label="Front" options=${FACE_STRUCTURES} value=${front} onChange=${setFront} />
-          <${TemplateOptions} name="front-template" mode=${front} value=${frontTemplate} onChange=${setFrontTemplate} />
+          <${TemplateOptions} name="front-template" mode=${front} face=${initial} value=${frontTemplate} onChange=${setFrontTemplate} ...${look} />
         </div>
         <div class="face-setup">
           <${StructureOptions} name="back-structure" label="Back" options=${FACE_STRUCTURES} value=${back} onChange=${setBack} />
-          <${TemplateOptions} name="back-template" mode=${back} value=${backTemplate} onChange=${setBackTemplate} />
+          <${TemplateOptions} name="back-template" mode=${back} face=${backFace} value=${backTemplate} onChange=${setBackTemplate} ...${look} />
         </div>
-      </div>` : html`<${TemplateOptions} name="template" mode=${structure} value=${frontTemplate} onChange=${setFrontTemplate} />`}
+      </div>` : html`<${TemplateOptions} name="template" mode=${structure} face=${initial} value=${frontTemplate} onChange=${setFrontTemplate} ...${look} />`}
       ${removed.length ? html`<p class="muted" role="status">Applying this change removes ${removed.join(" and ")} and its contents.</p>` : null}
       ${error ? html`<p class="error" role="alert">${error}</p>` : null}
       <footer>
         <button type="button" class="quiet" disabled=${saving} onClick=${close}>Cancel</button>
-        <button type="submit" disabled=${saving}>${creating ? "Start editing" : "Apply structure"}</button>
+        <button type="submit" disabled=${saving}>${creating ? "Start editing" : "Apply"}</button>
       </footer>
     </form>
   </dialog>`;
@@ -132,71 +142,4 @@ export function SideTabs({ card, side, onSide }) {
     ${sides.map(({ path, label }) => html`<button type="button" class=${`face-tab${sameSide(side, path) ? " chosen" : ""}`}
       aria-pressed=${String(sameSide(side, path))} onClick=${() => onSide(path)}>${label}</button>`)}
   </div>`;
-}
-
-export function FaceOptions({ initial, initialSide, template, symbol, symbolSvg, onApply, onCancel }) {
-  const [draft, setDraft] = useState(initial);
-  const [side, setSide] = useState(initialSide);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const ref = useRef(null);
-  useEffect(() => { ref.current.showModal(); }, []);
-  const cancel = () => { ref.current.close(); onCancel(); };
-  const card = faceOf(draft, side);
-  const isHalf = side.at(-1) === "half";
-  const parent = isHalf ? faceOf(draft, side.slice(0, -1)) : null;
-  const inset = INSET_TYPES[parent?.template];
-  const selected = allTemplates().find((t) => t.id === (card.template || template));
-  const change = (next) => setDraft(replaceFace(draft, side, next));
-  const lock = (id) => selected.requires.includes(id) ? "Required" : selected.excludes.includes(id) ? "Unavailable" : "";
-  const toggle = (id, label, checked, update) => html`<label class="tint-option">
-    <input type="checkbox" name=${`feature-${id}`} checked=${checked} disabled=${Boolean(lock(id))} onChange=${(e) => update(e.currentTarget.checked)} />
-    ${label}${lock(id) ? html`<small>${lock(id)}</small>` : null}
-  </label>`;
-  return html`<dialog ref=${ref} class="confirm-dialog template-setup" aria-labelledby="template-title"
-    onCancel=${(e) => { e.preventDefault(); if (!saving) cancel(); }}>
-    <div>
-      <h2 id="template-title">Template and fields</h2>
-      <${SideTabs} card=${draft} side=${side} onSide=${setSide} />
-      ${isHalf ? html`<${Field} label="Half type">
-        ${inset ? html`<select value=${card.type_line} onChange=${(event) => change({ ...card, type_line: event.currentTarget.value })}>
-          ${inset.types.map((line) => html`<option value=${line} selected=${line === card.type_line}>${line}</option>`)}
-          ${!inset.types.includes(card.type_line)
-            ? html`<option value=${card.type_line} selected>${card.type_line || "Choose a type"}</option>` : null}
-        </select>` : html`<input value=${card.type_line} maxLength=${limits.type_line}
-          onInput=${(event) => change({ ...card, type_line: event.currentTarget.value })} />`}
-      <//>` : html`<fieldset class="looks">
-        <legend>Template</legend>
-        ${allTemplates().filter((t) => needsHalf(t) === Boolean(card.half) && !t.requires.includes("back")).map((t) => {
-          const next = fitTemplate(card, t);
-          return html`<label class=${`look-option${selected === t ? " chosen" : ""}`}>
-            <input type="radio" name="template" value=${t.id} checked=${selected === t} onChange=${() => change(next)} />
-            <span class="look-thumb"><${CardFace} card=${{ ...cleanCard(next), art_is_card: false }} template=${template} symbol=${symbol} symbolSvg=${symbolSvg} /></span>
-            <span class="look-name">${t.label}</span>
-          </label>`;
-        })}
-      </fieldset>
-      `}
-      ${!inset ? html`<fieldset class="tints features">
-        <legend>Features</legend>
-        ${choices.features.map(({ id, label }) => toggle(id, label, card.features.includes(id), (on) =>
-          change({ ...card, features: on ? [...card.features, id] : card.features.filter((f) => f !== id) })))}
-      </fieldset>` : null}
-      ${error ? html`<p class="error" role="alert">${error}</p>` : null}
-      <footer>
-        <button type="button" class="quiet" disabled=${saving} onClick=${cancel}>Cancel</button>
-        <button type="button" class="apply-template" disabled=${saving} onClick=${async () => {
-          setSaving(true);
-          setError("");
-          try {
-            await onApply(cleanCard(draft));
-            cancel();
-          } catch (e) {
-            setError(e.message);
-            setSaving(false);
-          }
-        }}>Apply changes</button>
-      </footer>
-    </div>
-  </dialog>`;
 }

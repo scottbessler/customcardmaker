@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { expectEditor, toSet, fillField, fillStat } from "./cards";
+import { expectEditor, toSet, typeLine, fillField, fillStat } from "./cards";
 import { registerUser } from "./session";
 
 async function newSet(page, code: string) {
@@ -25,7 +25,7 @@ test("a card can be given a back face, shown beside the front, and keeps both", 
 
   await page.getByRole("button", { name: "Card setup" }).click();
   await page.getByRole("radio", { name: "Double-faced" }).check();
-  await page.getByRole("button", { name: "Apply structure" }).click();
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
   // Both faces are on show at once, side by side, with no turning over.
   await expect(faces).toHaveCount(2);
   const [left, right] = [(await front.boundingBox())!, (await back.boundingBox())!];
@@ -35,9 +35,7 @@ test("a card can be given a back face, shown beside the front, and keeps both", 
   await expect(page.locator(".preview-face.is-current")).toHaveAttribute("data-face", "front");
 
   await page.getByRole("button", { name: "Back", exact: true }).click();
-  await page.click(".edit-template");
-  await page.check('input[name="feature-power_toughness"]');
-  await page.click(".apply-template");
+  await typeLine(page, "Creature", back);
   await expect(page.locator(".preview-face.is-current")).toHaveAttribute("data-face", "back");
   await expect(page.locator(".face-tab.chosen")).toHaveText("Back");
   // The back is a blank card of its own, and keeps the front's colour while it has no cost.
@@ -66,8 +64,7 @@ test("a card can be given a back face, shown beside the front, and keeps both", 
   await expect(page.locator(".face-tab")).toHaveCount(2);
   await expect(front.locator('input[name="name"]')).toHaveValue("Day Side");
   await expect(back.locator('input[name="name"]')).toHaveValue("Night Side");
-  await expect(back.locator('input[name="power"]')).toHaveValue("3");
-  await expect(back.locator('input[name="toughness"]')).toHaveValue("3");
+  await expect(back.locator(".mtg-pt")).toHaveText("3/3");
 
   await page.getByRole("button", { name: "Card setup" }).click();
   await page.getByRole("radio", { name: "Standard", exact: true }).first().check();
@@ -77,7 +74,7 @@ test("a card can be given a back face, shown beside the front, and keeps both", 
   await expect(back.locator('input[name="name"]')).toHaveValue("Night Side");
   await page.getByRole("button", { name: "Card setup" }).click();
   await page.getByRole("radio", { name: "Standard", exact: true }).first().check();
-  await page.getByRole("button", { name: "Apply structure" }).click();
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(page.locator(".face-tab")).toHaveCount(0);
   await expect(faces).toHaveCount(1);
   await expect(page.locator('.preview input[name="name"]')).toHaveValue("Day Side");

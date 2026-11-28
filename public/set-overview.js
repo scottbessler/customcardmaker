@@ -222,7 +222,7 @@ function OverviewPage() {
 
     <${Settings} set=${set} count=${cards.length} onPatch=${patchSet} onUpload=${uploadSymbol} onDelete=${() => setConfirming("set")} />
 
-    ${setup ? html`<${CardSetup} initial=${blankFace()} creating=${true} onCancel=${() => setSetup(false)} onApply=${addCard} />` : null}
+    ${setup ? html`<${CardSetup} initial=${blankFace()} creating=${true} template=${set.default_template} symbol=${set.symbol} symbolSvg=${set.symbol_svg} onCancel=${() => setSetup(false)} onApply=${addCard} />` : null}
     <${Confirm}
       open=${confirming === "bulk"}
       title=${`Delete ${plural(picked.size, "card")}?`}

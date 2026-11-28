@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
-import { expectEditor, typeLine, typePills } from "./cards";
+import { chooseTemplate, expectEditor, fillStat, openType, typeLine } from "./cards";
 
 async function newCard(page) {
   await registerUser(page);
@@ -11,6 +11,8 @@ async function newCard(page) {
   await page.click(".add-card");
   await page.getByRole("button", { name: "Start editing" }).click();
   await expectEditor(page);
+  // The type line reads as printed until it is touched; these tests work on it open, as pills.
+  await openType(page);
 }
 
 const main = (page) => page.locator('.preview input[name="type_main"]');
@@ -29,7 +31,11 @@ test("the type line is pills on the card: card types before the dash, subtypes a
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/treatment-legendary/);
   await expect(page.locator(".save-state")).toHaveText("Saved");
   await page.reload();
-  await expect(typePills(page)).toHaveText(["Legendary×", "Artifact×", "Equipment×"]);
+  // Not being edited, the line is printed as it is on the card: no pills.
+  await expect(page.locator(".preview .mtg-type .type-fields")).toHaveText("Legendary Artifact — Equipment");
+  await expect(page.locator(".preview .type-pill")).toHaveCount(0);
+  await openType(page);
+  await expect(mainPills(page)).toHaveText(["Legendary×", "Artifact×"]);
 });
 
 test("a word you type becomes a pill, filed under the part it is", async ({ page }) => {
@@ -142,44 +148,51 @@ test("a word nobody listed can still be typed", async ({ page }) => {
   await expect(page.locator(".save-state")).toHaveText("Saved");
 });
 
-test("typing Creature or Vehicle turns power and toughness on, Planeswalker loyalty, Battle defense", async ({ page }) => {
+test("typing Creature turns power and toughness on, and a filled one stays when the type goes", async ({ page }) => {
   await newCard(page);
-  const stat = (name: string) => page.locator(`.preview input[name="${name}"]`);
+  const box = page.locator(".preview .mtg-pt");
   await typeLine(page, "Instant");
-  await expect(stat("power")).toHaveCount(0);
+  await expect(box).toHaveCount(0);
   await main(page).fill("creature");
   await main(page).press("Enter");
-  await expect(stat("power")).toBeVisible();
+  await expect(box).toBeVisible();
   await expect(page.locator(".missing")).toContainText("power / toughness");
-  await stat("power").fill("2");
-  await stat("toughness").fill("2");
-
-  // A vehicle is an artifact with a subtype, and has them too.
+  await fillStat(page, "2/2");
+  await expect(box).toHaveText("2/2");
   await typeLine(page, "Artifact");
-  await expect(stat("power"), "taking a type away leaves what was turned on").toBeVisible();
-  await page.locator(".edit-template").click();
-  await page.locator('input[name="feature-power_toughness"]').uncheck();
-  await page.locator(".apply-template").click();
-  await expect(stat("power")).toHaveCount(0);
-  await sub(page).fill("vehicle");
-  await sub(page).press("Enter");
-  await expect(stat("power")).toBeVisible();
+  await expect(box, "a stat that was filled in is never taken away").toHaveText("2/2");
+});
 
+test("a stat nobody filled in goes with its type", async ({ page }) => {
+  await newCard(page);
+  const box = page.locator(".preview .mtg-pt");
+  await typeLine(page, "Creature");
+  await expect(box).toBeVisible();
+  await typeLine(page, "Instant");
+  await expect(box).toHaveCount(0);
+  await expect(page.locator(".missing")).not.toContainText("power");
+});
+
+test("Vehicle, Planeswalker and Battle each turn their stat on, and Land takes the mana cost away", async ({ page }) => {
+  await newCard(page);
+  const box = page.locator(".preview .mtg-pt");
+  await typeLine(page, "Artifact — Vehicle");
+  await expect(box, "a vehicle has power and toughness").toBeVisible();
   await typeLine(page, "Planeswalker");
-  await expect(stat("loyalty")).toBeVisible();
+  await expect(page.locator(".preview .mtg-loyalty")).toBeVisible();
   await typeLine(page, "Battle — Siege");
+  await expect(page.locator(".missing")).toContainText("defense");
+  await typeLine(page, "Land");
+  await expect(page.locator(".preview .mtg-cost"), "a land has no mana cost").toHaveCount(0);
   await expect(page.locator(".save-state")).toHaveText("Saved");
   await page.reload();
-  // The badge is the first of a card's stats that is on; defense is on, whatever shows first.
-  await page.locator(".edit-template").click();
-  await expect(page.locator('input[name="feature-defense"]')).toBeChecked();
+  await expect(page.locator(".preview .mtg-cost")).toHaveCount(0);
+  await expect(page.locator(".missing")).toContainText("name");
 });
 
 test("a feature the card's template cannot draw is not turned on by the type", async ({ page }) => {
   await newCard(page);
-  await page.locator(".edit-template").click();
-  await page.locator('.look-option:has(input[value="saga"])').click();
-  await page.locator(".apply-template").click();
+  await chooseTemplate(page, "saga");
   await typeLine(page, "Creature");
-  await expect(page.locator('.preview input[name="power"]'), "a saga has no power and toughness").toHaveCount(0);
+  await expect(page.locator(".preview .mtg-pt"), "a saga has no power and toughness").toHaveCount(0);
 });

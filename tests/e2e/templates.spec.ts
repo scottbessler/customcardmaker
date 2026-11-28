@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
-import { expectEditor, gridCards, openField, toSet, fillField, typePills } from "./cards";
+import { chooseTemplate, expectEditor, gridCards, openField, toSet, fillField } from "./cards";
 
 async function newSet(page, code: string, add = true) {
   await registerUser(page);
@@ -15,7 +15,7 @@ async function newSet(page, code: string, add = true) {
 }
 
 /** The names of the templates a Card setup (or one face of it) offers. */
-const names = (group) => group.getByRole("group", { name: "Template" }).locator("label").allTextContents();
+const names = (group) => group.getByRole("group", { name: "Template" }).locator(".look-name").allTextContents();
 
 /** The spell inset on a face. */
 const spell = (face) => face.locator(".mtg-type[data-part-face=half]");
@@ -29,14 +29,16 @@ test("a card can be given a layout and a frame colour, and keeps them", async ({
   const preview = page.locator(".preview .mtg-card");
   await expect(preview).toHaveClass(/tpl-modern/);
   await expect(preview).toHaveClass(/frame-r/);
-  await page.click(".edit-template");
-  // The standard face offers its compatible layouts, including Saga.
+  await page.click(".edit-structure");
+  // The standard face offers its compatible layouts, including Saga, each drawn as it would look; the set's default look is the one checked.
   await expect(page.locator(".look-option")).toHaveCount(7);
+  await expect(option(page, "modern").locator("input")).toBeChecked();
   await expect(option(page, "saga").locator("input")).toBeEnabled();
   await expect(option(page, "saga").locator(".look-thumb .mtg-card")).toHaveClass(/lay-saga/);
+  await expect(page.getByText("Set default"), "there is no separate 'set default' choice").toHaveCount(0);
 
   await option(page, "saga").click();
-  await page.click(".apply-template");
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(preview).toHaveClass(/lay-saga/);
   // The frame colour is a dialog off the tools under the card, and applies as it is chosen.
   await page.click(".edit-frame");
@@ -57,28 +59,23 @@ test("a card can be given a layout and a frame colour, and keeps them", async ({
   await page.click(".frame-done");
 });
 
-test("setup adds and locks required features while switching preserves shared fields", async ({ page }) => {
+test("a template that needs a stat turns it on, and switching keeps the shared fields", async ({ page }) => {
   await newSet(page, "NEED");
   await page.fill('input[name="name"]', "Siege");
   await fillField(page, "mana_cost", "{R}");
-  await page.click(".edit-template");
-  await option(page, "battle").click();
-  const defense = page.locator('input[name="feature-defense"]');
-  await expect(defense).toBeChecked();
-  await expect(defense).toBeDisabled();
-  await expect(page.locator('input[name="feature-power_toughness"]')).toBeDisabled();
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(page.locator(".preview .mtg-card")).toHaveClass(/lay-modern/);
-
-  await page.click(".edit-template");
-  await option(page, "battle").click();
-  await page.click(".apply-template");
+  await chooseTemplate(page, "battle");
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/lay-battle/);
   await expect(page.locator('input[name="name"]')).toHaveValue("Siege");
   await expect(await openField(page, "mana_cost")).toHaveValue("{R}");
+  await page.locator(".preview").getByRole("button", { name: "Edit defense" }).click();
   await page.locator(".preview").getByLabel("Defense", { exact: true }).fill("5");
   await page.locator(".preview").getByLabel("Defense", { exact: true }).press("Enter");
-  await expect(page.locator('.preview input[name="defense"]')).toHaveValue("5");
+  await expect(page.locator(".preview .mtg-pt")).toHaveText("5");
+  // Cancel leaves the card as it was.
+  await page.click(".edit-structure");
+  await page.locator('.look-option:has(input[value="modern"])').click();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page.locator(".preview .mtg-card")).toHaveClass(/lay-battle/);
 });
 
 test("the set has one look, and a card that names its own layout keeps it", async ({ page }) => {
@@ -97,9 +94,7 @@ test("the set has one look, and a card that names its own layout keeps it", asyn
   // A card that names a layout is drawn by it, and stays that way across a reload.
   await gridCards(page).first().click();
   await expectEditor(page);
-  await page.click(".edit-template");
-  await option(page, "saga").click();
-  await page.click(".apply-template");
+  await chooseTemplate(page, "saga");
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/lay-saga/);
   await expect(page.locator(".save-state")).toHaveText(/Saved/);
   // The set's default look is chosen in the set's settings, not from a card.
@@ -119,6 +114,7 @@ test("a two-halved layout draws the card and its second half at once", async ({ 
   await expect(setup.getByRole("group", { name: "Front" })).toHaveCount(0);
   await expect(setup.getByRole("group", { name: "Back" })).toHaveCount(0);
   await setup.getByRole("button", { name: "Start editing" }).click();
+  await expectEditor(page);
   const typed = () => page.locator('.preview input[name="name"]').evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
   const halves = page.locator(".preview .mtg-name");
   await fillField(page, "mana_cost", "{1}{R}", halves.first());
@@ -150,7 +146,7 @@ test("a two-halved layout draws the card and its second half at once", async ({ 
   await expect(setup.getByRole("group", { name: "Card structure" }).getByRole("radio", { name: "Split", exact: true })).toBeChecked();
   await setup.getByRole("radio", { name: "Standard", exact: true }).check();
   await expect(setup.getByRole("status")).toContainText("removes");
-  await setup.getByRole("button", { name: "Apply structure" }).click();
+  await setup.getByRole("button", { name: "Apply", exact: true }).click();
   expect(await typed()).toEqual(["Left Half"]);
   await expect(page.locator(".card-tools .face-tab")).toHaveCount(0);
 });
@@ -162,7 +158,9 @@ test("Standard setup presents only the three structures and creates one face", a
   const choices = setup.getByRole("group", { name: "Card structure" });
   await expect(choices.getByRole("radio")).toHaveCount(3);
   await expect(choices.getByRole("radio", { name: "Standard" })).toBeChecked();
-  await expect(setup.locator(".look-option")).toHaveCount(0);
+  // The template comes right after the structure, and only offers what fits one face.
+  await expect(setup.getByRole("group", { name: "Template" })).toBeVisible();
+  await expect(setup.locator(".look-option")).toHaveCount(7);
   await setup.getByRole("button", { name: "Start editing" }).click();
   await expectEditor(page);
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/lay-modern/);
@@ -206,7 +204,7 @@ test("Card setup then offers a template, and only those that fit the structure c
   await expect(page.locator('.preview-face[data-face="back"] .mtg-card')).toHaveClass(/lay-saga/);
 });
 
-test("a double-faced card can have a typed spell inset on each face", async ({ page }) => {
+test("a double-faced card can have a spell inset on each face, chosen in Card setup", async ({ page }) => {
   await newSet(page, "INS", false);
   await page.click(".add-card");
   await page.getByRole("radio", { name: "Double-faced" }).check();
@@ -217,32 +215,23 @@ test("a double-faced card can have a typed spell inset on each face", async ({ p
   await expect(back.getByRole("radio", { name: "Standard" })).toBeChecked();
   await front.getByRole("radio", { name: "Split" }).check();
   await back.getByRole("radio", { name: "Split" }).check();
+  // Each face's template is chosen right here, from only what a split face can wear.
+  await setup.locator(".face-setup").first().locator('.look-option:has(input[value="omen"])').click();
+  await setup.locator(".face-setup").last().locator('.look-option:has(input[value="prepared"])').click();
   await setup.getByRole("button", { name: "Start editing" }).click();
-  await expect(page.locator(".card-tools .face-tab")).toHaveText(["Front", "Front right", "Back", "Back right"]);
-  await page.click(".edit-template");
-  const options = page.getByRole("dialog", { name: "Template and fields" });
-  await option(page, "omen").click();
-  await options.getByRole("button", { name: "Omen spell", exact: true }).click();
-  await expect(options.getByLabel("Half type")).toHaveValue("Instant — Omen");
-  await expect(options.locator(".look-option")).toHaveCount(0);
-  await options.getByLabel("Half type").selectOption("Sorcery — Omen");
-  await options.getByRole("button", { name: "Back", exact: true }).click();
-  await option(page, "prepared").click();
-  await options.getByRole("button", { name: "Back Prepared spell", exact: true }).click();
-  await expect(options.getByLabel("Half type")).toHaveValue("Instant");
-  await options.getByLabel("Half type").selectOption("Sorcery");
-  await options.getByRole("button", { name: "Apply changes" }).click();
+  await expectEditor(page);
+  await expect(page.locator(".card-tools .face-tab")).toHaveText(["Front", "Omen spell", "Back", "Back Prepared spell"]);
 
   const frontCard = page.locator('.preview-face[data-face="front"] .mtg-card');
   const backCard = page.locator('.preview-face[data-face="back"] .mtg-card');
   await expect(frontCard).toHaveClass(/lay-omen/);
-  await expect(typePills(page, spell(frontCard))).toHaveText(["Sorcery×", "Omen×"]);
+  await expect(spell(frontCard).locator(".type-fields")).toHaveText("Instant — Omen");
   await expect(frontCard.locator(".mtg-dfc")).toHaveCount(1);
   const omenBounds = (await spell(frontCard).boundingBox())!;
   const frontBounds = (await frontCard.boundingBox())!;
   expect(omenBounds.x).toBeLessThan(frontBounds.x + frontBounds.width / 2);
   await expect(backCard).toHaveClass(/lay-prepared/);
-  await expect(typePills(page, spell(backCard))).toHaveText(["Sorcery×"]);
+  await expect(spell(backCard).locator(".type-fields")).toHaveText("Instant");
   await expect(backCard.locator(".mtg-dfc")).toHaveClass(/dfc-back/);
   const prepBounds = (await spell(backCard).boundingBox())!;
   const backBounds = (await backCard.boundingBox())!;
