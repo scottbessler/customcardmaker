@@ -40,7 +40,7 @@ export function RulesCleanup({ text, onApply }) {
   </div>`;
 }
 
-export function ArtExtension({ art, ratio, disabled, onApply }) {
+export function ArtExtension({ art, orientation, disabled, onApply }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -48,7 +48,7 @@ export function ArtExtension({ art, ratio, disabled, onApply }) {
   async function extend() {
     setError("");
     setBusy(true);
-    const aspect = ratio > 1.2 ? "16:9" : ratio < 0.85 ? "3:4" : "1:1";
+    const aspect = orientation === "landscape" ? "4:3" : "3:4";
     try {
       const candidate = await api("POST", "/api/ai/extend-art", { id: art, aspect });
       setResult(candidate);
