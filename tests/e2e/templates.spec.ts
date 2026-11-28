@@ -23,8 +23,8 @@ test("a card can be given a layout and a frame colour, and keeps them", async ({
   await expect(preview).toHaveClass(/tpl-modern/);
   await expect(preview).toHaveClass(/frame-r/);
   await page.click(".edit-template");
-  // Every layout is listed; the card can wear the look or be a saga.
-  await expect(page.locator(".look-option")).toHaveCount(15);
+  // The standard face offers its compatible layouts, including Saga.
+  await expect(page.locator(".look-option")).toHaveCount(7);
   await expect(option(page, "saga").locator("input")).toBeEnabled();
   await expect(option(page, "saga").locator(".look-thumb .mtg-card")).toHaveClass(/lay-saga/);
 
@@ -96,27 +96,28 @@ test("the set has one look, and a card that names its own layout keeps it", asyn
 });
 
 test("a two-halved layout draws the card and its second half at once", async ({ page }) => {
-  await newSet(page, "SPL");
+  await newSet(page, "SPL", false);
+  await page.click(".add-card");
+  await page.getByRole("radio", { name: "Split", exact: true }).check();
+  const setup = page.getByRole("dialog", { name: "Card setup" });
+  await expect(setup.getByRole("group", { name: "Front" })).toHaveCount(0);
+  await expect(setup.getByRole("group", { name: "Back" })).toHaveCount(0);
+  await setup.getByRole("button", { name: "Start editing" }).click();
   await page.fill('input[name="mana_cost"]', "{1}{R}");
   await page.fill('input[name="name"]', "Left Half");
-  await page.click(".edit-template");
-  await option(page, "split").click();
-  await expect(page.locator('input[name="feature-half"]')).toBeChecked();
-  await expect(page.locator('input[name="feature-half"]')).toBeDisabled();
-  await page.click(".apply-template");
   await page.getByRole("button", { name: "Edit second half art" }).click();
   await expect(page.getByRole("dialog", { name: "Card art" })).toBeVisible();
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Card art" })).toBeHidden();
-  await expect(page.locator(".editing .face-tab.chosen")).toHaveText("2nd half");
-  await page.locator('.editing .face-tab:has-text("Front")').click();
+  await expect(page.locator(".editing .face-tab.chosen")).toHaveText("Right");
+  await page.locator('.editing .face-tab:has-text("Left")').click();
   await page.locator(".preview .mtg-name[data-part-face=half]").getByRole("button").click();
   const half = page.locator(".preview .mtg-name[data-part-face=half]").getByLabel("Name", { exact: true });
   await half.fill("Right Half");
   await half.press("Enter");
   await expect(page.locator(".preview .mtg-title").last()).toHaveText("Right Half");
   await page.fill('input[name="mana_cost"]', "{2}{U}");
-  await page.locator('.face-tab:has-text("Front")').click();
+  await page.locator('.face-tab:has-text("Left")').click();
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/lay-split/);
   // Both halves are drawn, and neither gets the transform marker.
   await expect(page.locator(".preview .mtg-title")).toHaveText(["Left Half", "Right Half"]);
@@ -128,36 +129,56 @@ test("a two-halved layout draws the card and its second half at once", async ({ 
   await page.reload();
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/lay-split/);
   await expect(page.locator(".preview .mtg-title")).toHaveText(["Left Half", "Right Half"]);
+  await page.getByRole("button", { name: "Card setup" }).click();
+  await expect(setup.getByRole("radio", { name: "Split", exact: true })).toBeChecked();
+  await setup.getByRole("radio", { name: "Standard", exact: true }).check();
+  await expect(setup.getByRole("status")).toContainText("removes");
+  await setup.getByRole("button", { name: "Apply structure" }).click();
+  await expect(page.locator(".preview .mtg-title")).toHaveText("Left Half");
+  await expect(page.locator(".editing .face-tab")).toHaveCount(0);
 });
 
-test("creation waits for setup and starts with the selected template", async ({ page }) => {
+test("Standard setup presents only the three structures and creates one face", async ({ page }) => {
   await newSet(page, "NEW", false);
   await page.click(".add-card");
-  await option(page, "battle").click();
+  const setup = page.getByRole("dialog", { name: "Card setup" });
+  const choices = setup.getByRole("group", { name: "Card structure" });
+  await expect(choices.getByRole("radio")).toHaveCount(3);
+  await expect(choices.getByRole("radio", { name: "Standard" })).toBeChecked();
+  await expect(setup.locator(".look-option")).toHaveCount(0);
   await expect(page.locator(".filmstrip .mtg-card")).toHaveCount(0);
-  await expect(page.locator(".card-form")).toBeHidden();
-  await page.getByRole("button", { name: "Start editing" }).click();
-  await expect(page.locator(".filmstrip .mtg-card")).toHaveCount(1);
-  await expect(page.locator(".preview .mtg-card")).toHaveClass(/lay-battle/);
-  await expect(page.locator('input[name="defense"]')).toBeVisible();
+  await setup.getByRole("button", { name: "Start editing" }).click();
+  await expect(page.locator(".preview .mtg-card")).toHaveClass(/lay-modern/);
+  await expect(page.locator(".editing .face-tab")).toHaveCount(0);
+  await expect(page.locator(".flip-card")).toHaveCount(0);
 });
 
 test("a double-faced card can have a typed spell inset on each face", async ({ page }) => {
   await newSet(page, "INS", false);
   await page.click(".add-card");
-  await page.check('input[name="feature-back"]');
-  const setup = page.getByRole("dialog");
-  await option(page, "omen").click();
-  await setup.getByRole("button", { name: "Omen spell", exact: true }).click();
-  await expect(setup.getByLabel("Half type")).toHaveValue("Instant — Omen");
-  await expect(setup.locator(".look-option")).toHaveCount(0);
-  await setup.getByLabel("Half type").selectOption("Sorcery — Omen");
-  await setup.getByRole("button", { name: "Back", exact: true }).click();
-  await option(page, "prepared").click();
-  await setup.getByRole("button", { name: "Back Prepared spell", exact: true }).click();
-  await expect(setup.getByLabel("Half type")).toHaveValue("Instant");
-  await setup.getByLabel("Half type").selectOption("Sorcery");
+  await page.getByRole("radio", { name: "Double-faced" }).check();
+  const setup = page.getByRole("dialog", { name: "Card setup" });
+  const front = setup.getByRole("group", { name: "Front", exact: true });
+  const back = setup.getByRole("group", { name: "Back", exact: true });
+  await expect(front.getByRole("radio", { name: "Standard" })).toBeChecked();
+  await expect(back.getByRole("radio", { name: "Standard" })).toBeChecked();
+  await front.getByRole("radio", { name: "Split" }).check();
+  await back.getByRole("radio", { name: "Split" }).check();
   await setup.getByRole("button", { name: "Start editing" }).click();
+  await expect(page.locator(".editing .face-tab")).toHaveText(["Front", "Front right", "Back", "Back right"]);
+  await page.click(".edit-template");
+  const options = page.getByRole("dialog", { name: "Template and fields" });
+  await option(page, "omen").click();
+  await options.getByRole("button", { name: "Omen spell", exact: true }).click();
+  await expect(options.getByLabel("Half type")).toHaveValue("Instant — Omen");
+  await expect(options.locator(".look-option")).toHaveCount(0);
+  await options.getByLabel("Half type").selectOption("Sorcery — Omen");
+  await options.getByRole("button", { name: "Back", exact: true }).click();
+  await option(page, "prepared").click();
+  await options.getByRole("button", { name: "Back Prepared spell", exact: true }).click();
+  await expect(options.getByLabel("Half type")).toHaveValue("Instant");
+  await options.getByLabel("Half type").selectOption("Sorcery");
+  await options.getByRole("button", { name: "Apply changes" }).click();
 
   const preview = page.locator(".preview .mtg-card");
   const spell = preview.locator(".mtg-type[data-part-face=half]");
@@ -175,3 +196,20 @@ test("a double-faced card can have a typed spell inset on each face", async ({ p
   const backBounds = (await preview.boundingBox())!;
   expect(prepBounds.x).toBeGreaterThanOrEqual(backBounds.x + backBounds.width / 2 - 0.5);
 });
+
+for (const splitFace of ["Front", "Back"]) {
+  test(`double-faced setup allows only the ${splitFace.toLowerCase()} to be split`, async ({ page }) => {
+    await newSet(page, "MIX", false);
+    await page.click(".add-card");
+    const setup = page.getByRole("dialog", { name: "Card setup" });
+    await setup.getByRole("radio", { name: "Double-faced" }).check();
+    await setup.getByRole("group", { name: splitFace, exact: true }).getByRole("radio", { name: "Split" }).check();
+    await setup.getByRole("button", { name: "Start editing" }).click();
+    const preview = page.locator(".preview .mtg-card");
+    await expect(preview).toHaveClass(splitFace === "Front" ? /lay-split/ : /lay-modern/);
+    await page.click(".flip-card");
+    await expect(preview).toHaveClass(splitFace === "Back" ? /lay-split/ : /lay-modern/);
+    await page.reload();
+    await expect(page.locator(".editing .face-tab")).toHaveCount(3);
+  });
+}

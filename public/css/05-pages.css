@@ -210,6 +210,13 @@
 .face-tab.chosen{border-color:var(--gold);background:var(--ink-600);color:var(--text)}
 .public-card{display:grid;gap:var(--space-8);justify-items:center;align-content:start}
 
+.structure-dialog{width:min(35rem,calc(100vw - 2rem))}
+.structure-dialog form{padding:var(--space-16);gap:var(--space-16)}
+.structure-options legend{margin-bottom:var(--space-8)}
+.structure-options label{flex:1;min-width:max-content}
+.structure-options label:has(small){flex-direction:column;align-items:start}
+.structure-options small{font-weight:400}
+.face-structures{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:var(--space-12)}
 .template-setup{width:min(56rem,calc(100vw - 2rem))}
 .template-setup .looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(5rem,1fr))}
 .template-setup .look-option{width:auto;min-width:0}

@@ -192,7 +192,7 @@ test("a standard card is split the way a real one is", async ({ page }) => {
 
   // One look so far, and only a look may be the set's default.
   await page.click(".edit-template");
-  await expect(page.locator(".look-option")).toHaveCount(15);
+  await expect(page.locator(".look-option")).toHaveCount(7);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.locator(".set-settings summary").click();
   await expect(page.locator('select[name="default-template"] option')).toHaveText(["Modern"]);
