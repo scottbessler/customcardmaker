@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
-import { expectEditor, gridCards, openField, toSet, fillField, typePills } from "./cards";
+import { expectEditor, gridCards, openField, toSet, fillField } from "./cards";
 
 async function newSet(page, code: string, add = true) {
   await registerUser(page);
@@ -76,9 +76,10 @@ test("setup adds and locks required features while switching preserves shared fi
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/lay-battle/);
   await expect(page.locator('input[name="name"]')).toHaveValue("Siege");
   await expect(await openField(page, "mana_cost")).toHaveValue("{R}");
+  await page.locator(".preview").getByRole("button", { name: "Edit defense" }).click();
   await page.locator(".preview").getByLabel("Defense", { exact: true }).fill("5");
   await page.locator(".preview").getByLabel("Defense", { exact: true }).press("Enter");
-  await expect(page.locator('.preview input[name="defense"]')).toHaveValue("5");
+  await expect(page.locator(".preview .mtg-pt")).toHaveText("5");
 });
 
 test("the set has one look, and a card that names its own layout keeps it", async ({ page }) => {
@@ -236,13 +237,13 @@ test("a double-faced card can have a typed spell inset on each face", async ({ p
   const frontCard = page.locator('.preview-face[data-face="front"] .mtg-card');
   const backCard = page.locator('.preview-face[data-face="back"] .mtg-card');
   await expect(frontCard).toHaveClass(/lay-omen/);
-  await expect(typePills(page, spell(frontCard))).toHaveText(["Sorcery×", "Omen×"]);
+  await expect(spell(frontCard)).toHaveText("Sorcery — Omen");
   await expect(frontCard.locator(".mtg-dfc")).toHaveCount(1);
   const omenBounds = (await spell(frontCard).boundingBox())!;
   const frontBounds = (await frontCard.boundingBox())!;
   expect(omenBounds.x).toBeLessThan(frontBounds.x + frontBounds.width / 2);
   await expect(backCard).toHaveClass(/lay-prepared/);
-  await expect(typePills(page, spell(backCard))).toHaveText(["Sorcery×"]);
+  await expect(spell(backCard)).toHaveText("Sorcery");
   await expect(backCard.locator(".mtg-dfc")).toHaveClass(/dfc-back/);
   const prepBounds = (await spell(backCard).boundingBox())!;
   const backBounds = (await backCard.boundingBox())!;

@@ -82,8 +82,7 @@ test("the preview follows the form and the frame follows the mana cost", async (
   await expect(preview.locator(".mtg-cost .mana")).toHaveCount(2);
   await expect(preview.locator(".mtg-rules p")).toHaveCount(2);
   await expect(preview.locator(".mtg-rules .ms-tap")).toHaveCount(1);
-  await expect(preview.locator('input[name="power"]')).toHaveValue("2");
-  await expect(preview.locator('input[name="toughness"]')).toHaveValue("3");
+  await expect(preview.locator(".mtg-pt")).toHaveText("2/3");
 
   await fillField(page, "mana_cost", "{W}{U}");
   await expect(preview).toHaveClass(/frame-gold/);
@@ -251,9 +250,12 @@ test("the name, type, stats and artist are always fields on the card, and the fo
   await createSet(page);
   await addCard(page);
   const preview = page.locator(".preview");
-  await Promise.all(["name", "type_main", "type_sub", "artist"].map((name) => expect(preview.locator(`input[name="${name}"]`)).toBeVisible()));
+  await Promise.all(["name", "artist"].map((name) => expect(preview.locator(`input[name="${name}"]`)).toBeVisible()));
+  // The type line and the stats read as printed until they are touched.
+  await expect(preview.locator('input[name="type_main"]')).toHaveCount(0);
+  await expect(preview.locator(".type-pill")).toHaveCount(0);
   await expect(preview.locator('select[name="rarity"]')).toHaveCount(1);
-  await expect(preview.locator('input[name="power"]'), "a card with no power has no field for it").toHaveCount(0);
+  await expect(preview.locator(".mtg-pt"), "a card with no power has no box for it").toHaveCount(0);
   await expect(page.locator(".card-form"), "there is no form beside the card").toHaveCount(0);
   // The cost and the text box show as printed until they are touched.
   await expect(preview.locator('input[name="mana_cost"]')).toHaveCount(0);

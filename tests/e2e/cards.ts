@@ -47,11 +47,30 @@ export async function fillField(page: Page, name: string, value: string, within?
   await page.locator(".crumb-where").click();
 }
 
-/** Power and toughness from `2/3`, into the two fields they are. */
+/** Opens a stat (power and toughness, loyalty, defense) by clicking where it is printed. */
+async function openStat(within: Locator): Promise<void> {
+  if (!(await within.locator(".mtg-pt input").count())) await within.locator(".mtg-pt .card-edit-target").first().click();
+}
+
+/** Power and toughness from `2/3`, into the two fields they are, and leaves them. */
 export async function fillStat(page: Page, value: string, within: Locator = page.locator(".preview")): Promise<void> {
   const [power, toughness = ""] = value.split("/");
+  await openStat(within);
   await within.locator('input[name="power"]').fill(power);
   await within.locator('input[name="toughness"]').fill(toughness);
+  await page.locator(".crumb-where").click();
+}
+
+/** A stat that is one field (loyalty, defense), and leaves it. */
+export async function fillStatField(page: Page, name: string, value: string, within: Locator = page.locator(".preview")): Promise<void> {
+  await openStat(within);
+  await within.locator(`input[name="${name}"]`).fill(value);
+  await page.locator(".crumb-where").click();
+}
+
+/** Opens the type line, as pills, by clicking where it is printed. */
+export async function openType(page: Page, within: Locator = page.locator(".preview")): Promise<void> {
+  if (!(await within.locator('input[name="type_main"]').count())) await within.locator(".mtg-type .card-edit-target").first().click();
 }
 
 /** The words on the type line, as pills, in order. */
@@ -63,6 +82,7 @@ export const typePills = (page: Page, within: Locator = page.locator(".preview")
  * reads it as a line and files each word where it belongs.
  */
 export async function typeLine(page: Page, line: string, within: Locator = page.locator(".preview")): Promise<void> {
+  await openType(page, within);
   const remove = within.locator(".type-pill .pill-remove");
   // Each removal re-renders the rest, so they come off one at a time.
   // oxlint-disable-next-line no-await-in-loop -- order matters

@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
-import { openField, typeLine, expectEditor, fillField, fillStat } from "./cards";
+import { openField, typeLine, expectEditor, fillField, fillStat, fillStatField } from "./cards";
 
 async function newCard(page) {
   await registerUser(page, "typer");
@@ -21,7 +21,7 @@ test("the features a card has say which fields it has and which it must have", a
   // A new card has a mana cost: a name and a type line are what it needs.
   await expect(page.locator(".preview .mtg-cost .card-edit-target")).toBeVisible();
   await expect(missing).toHaveText("Needs name, type line");
-  await expect(page.locator('.preview input[name="power"]')).toHaveCount(0);
+  await expect(page.locator(".preview .mtg-pt")).toHaveCount(0);
   await page.fill('input[name="name"]', "Bolt");
   await typeLine(page, "Instant");
   await expect(missing).toHaveText("");
@@ -40,13 +40,13 @@ test("the features a card has say which fields it has and which it must have", a
   await feature(page, "loyalty").check();
   await page.click(".apply-template");
   await expect(missing).toHaveText("Needs loyalty");
-  await page.fill('input[name="loyalty"]', "3");
+  await fillStatField(page, "loyalty", "3");
 
   // Turning a feature off drops its field with it.
   await page.click(".edit-template");
   await feature(page, "power_toughness").uncheck();
   await page.click(".apply-template");
-  await expect(page.locator('.preview input[name="power"]')).toHaveCount(0);
+  await expect(page.locator(".preview .mtg-pt")).toHaveCount(0);
   await fillField(page, "rules_text", "+1: Draw a card");
   await fillField(page, "mana_cost", "{2}{R}");
   await page.click(".edit-template");

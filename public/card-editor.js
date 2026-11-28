@@ -288,8 +288,12 @@ function EditorPage() {
       active: (group) => textEdit === id(group),
       open: (group) => { setSide(path); setTextEdit(id(group)); },
       close: (group) => setTextEdit((now) => (now === id(group) ? null : now)),
-      title: (group) => (group === "cost" ? "Edit mana cost"
-        : `Edit ${has.filter((key) => key === "rules_text" || key === "flavor_text").map((key) => label(key).toLowerCase()).join(" and ")}`),
+      title: (group) => {
+        if (group === "cost") return "Edit mana cost";
+        if (group === "type") return "Edit type line";
+        const among = (names) => has.filter((key) => names.includes(key)).map((key) => label(key).toLowerCase()).join(" and ");
+        return `Edit ${group === "stat" ? among(["power_toughness", "loyalty", "defense"]) : among(["rules_text", "flavor_text"])}`;
+      },
       value: (key) => source[key] ?? "",
       max: (key) => limits[key],
       label,

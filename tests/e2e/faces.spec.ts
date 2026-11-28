@@ -66,8 +66,7 @@ test("a card can be given a back face, shown beside the front, and keeps both", 
   await expect(page.locator(".face-tab")).toHaveCount(2);
   await expect(front.locator('input[name="name"]')).toHaveValue("Day Side");
   await expect(back.locator('input[name="name"]')).toHaveValue("Night Side");
-  await expect(back.locator('input[name="power"]')).toHaveValue("3");
-  await expect(back.locator('input[name="toughness"]')).toHaveValue("3");
+  await expect(back.locator(".mtg-pt")).toHaveText("3/3");
 
   await page.getByRole("button", { name: "Card setup" }).click();
   await page.getByRole("radio", { name: "Standard", exact: true }).first().check();
