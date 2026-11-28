@@ -27,14 +27,15 @@ test("rules cleanup previews wording and only applies it when accepted", async (
   await expect(rules).toHaveValue("{T}: Draw a card.");
 });
 
-test("preview text cleanup rejects a suggestion that changes a symbol", async ({ page }) => {
+test("cleanup rejects a suggestion that changes a symbol after inline editing", async ({ page }) => {
   await openCard(page);
-  await page.locator(".preview").getByRole("button", { name: "Edit rules text and flavor text" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Rules text").fill("{T}: add mana");
-  await dialog.getByRole("button", { name: "Suggest cleanup" }).click();
-  await expect(dialog.getByRole("status")).toHaveText("The AI returned a suggestion that could not be used.");
-  await expect(dialog.getByLabel("Rules text")).toHaveValue("{T}: add mana");
+  const preview = page.locator(".preview");
+  await preview.getByRole("button", { name: "Edit rules text and flavor text" }).click();
+  await preview.getByLabel("Rules text", { exact: true }).fill("{T}: add mana");
+  await page.locator("h1").click();
+  await page.getByRole("button", { name: "Suggest cleanup" }).click();
+  await expect(page.locator(".ai-tool").getByRole("status")).toHaveText("The AI returned a suggestion that could not be used.");
+  await expect(page.locator('textarea[name="rules_text"]')).toHaveValue("{T}: add mana");
 });
 
 const PNG = Buffer.from(
