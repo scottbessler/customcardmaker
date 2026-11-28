@@ -82,11 +82,12 @@ nothing about real Magic cards.
   exactly one structure: Standard (one face), Split (left and right on one
   face), or Double-faced (front and back). A double-faced card chooses Standard
   or Split for each face independently, both Standard by default. Card setup then
-  offers a **template** for each face, only those that fit its structure (a split
-  face's are the layouts that draw two halves; a standard face's are the rest). Card setup
-  warns before applying a change that removes a face or half. **Template and
-  fields** in the editor offers templates for the selected structure and locks
-  their required or excluded features. The editor
+  offers a **template** for each face, each drawn with the card as it would look,
+  and only those that fit its structure (a split face's are the layouts that draw
+  two halves; a standard face's are the rest); the set's own look is the one
+  checked when a face names none. There is no other dialog for templates, and no
+  way to pick a card's fields: they follow its type line (B16) and its template. Card setup
+  warns before applying a change that removes a face or half. The editor
   shows a colour chip for each frame colour plus Auto, in the Frame dialog. An unknown template or frame is a
   400. The gallery draws a public set with its default. (`src/card.rs`, `public/card-face.js`)
 - **R15.** Rules text starts at the top of its box and flavor text sits at the bottom of it. Native frames use layered
@@ -184,7 +185,7 @@ nothing about real Magic cards.
 - **B4.** A set has two pages. `/sets/<id>` is the set: its cards in a grid (each opens its
   editor), *Add card*, *Select* (B9) and the set's settings (name, code, default look, symbol,
   public, delete). `/sets/<id>/cards/<card>` edits one card, and shows none of the others: a
-  live card with all its tools together under it (*Card setup*, *Template and fields*, *Frame*, *Edit art* where the layout has no art box to press, *Duplicate*, *Delete*, and the AI rules cleanup), and no form: every field is on the card. The frame colour is a dialog off *Frame* and applies as it is chosen; the set's default look is a set setting only. *Previous* and *Next* step between cards, and a line beside them names what the face still needs. A card
+  live card with all its tools together under it (*Card setup*, *Frame*, *Edit art* where the layout has no art box to press, *Duplicate*, *Delete*, and the AI rules cleanup), and no form: every field is on the card. The frame colour is a dialog off *Frame* and applies as it is chosen; the set's default look is a set setting only. *Previous* and *Next* step between cards, and a line beside them names what the face still needs. A card
   asked for under a set it is not in, or someone else's, is `404`. A double-faced card shows
   both faces side by side, the one the tools act on ringed. Select a printed text region in the
   preview to edit it where it is printed, including empty stats: the text becomes a field in the
@@ -211,11 +212,12 @@ nothing about real Magic cards.
   typed together are several pills; a pasted `Legendary Creature — Elf` is read as a line.
   Backspace in the empty field takes the last pill back, and a pill's × removes it. It reads and
   writes the one `type_line` string, and a word it does not know is kept, never dropped.
-- **B16.** Typing a type that has a stat turns that stat's feature on: Creature (or the Vehicle
-  subtype) gives power and toughness, Planeswalker loyalty, Battle defense (`featuresFor` in
-  `public/types.js`). Only a type that was not on the line turns one on, so a feature taken off by
-  hand stays off while the line is edited, and a feature the card's template cannot draw is never
-  turned on.
+- **B16.** A card's fields follow its type line and its template; nothing else picks them.
+  Typing a type that has a stat turns that stat on: Creature (or the Vehicle subtype) gives power
+  and toughness, Planeswalker loyalty, Battle defense, and Land takes the mana cost away
+  (`withTypeLine` in `public/card-model.js`). Only what the line has just gained or lost changes
+  anything: a stat left empty goes when its type does, one that was filled in never does, and a
+  feature the template needs or cannot draw is left as the template has it.
 - **B8.** Suggestions: subtypes come from the chosen card types (creature types for a
   Creature or Kindred, artifact types for an Artifact, and so on; all of them if
   none is chosen); names starting with what was typed come first, supertypes before card types

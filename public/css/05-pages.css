@@ -202,7 +202,9 @@
 /* Template thumbnails in each look, and a chip for each frame colour (the Frame dialog). */
 .looks,.tints{display:flex;flex-wrap:wrap;gap:var(--space-8);min-width:0;margin:0;padding:0;border:0}
 .look-option{position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--space-4);width:6.5rem;padding:var(--space-8);border:1px solid var(--line-2);border-radius:var(--radius-chip);cursor:pointer;color:var(--text-muted)}
-.look-option input,.tint-option input{position:absolute;opacity:0;width:1px;height:1px}
+.look-option input{position:absolute;opacity:0;width:1px;height:1px}
+/* A choice's own input covers it, invisible, so a press anywhere on it is a press on the input. */
+.tint-option input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .look-option.chosen{border-color:var(--gold);background:var(--ink-600);color:var(--text)}
 .look-option:has(input:focus-visible),.tint-option:has(input:focus-visible){outline:2px solid var(--gold-hi);outline-offset:1px}
 .look-thumb{display:block;width:100%;pointer-events:none}
@@ -221,20 +223,17 @@
 .face-tab.chosen{border-color:var(--gold);background:var(--ink-600);color:var(--text)}
 .public-card{display:grid;gap:var(--space-8);justify-items:center;align-content:start}
 
-.structure-dialog{width:min(35rem,calc(100vw - 2rem))}
+.structure-dialog{width:min(56rem,calc(100vw - 2rem))}
 .structure-dialog form{padding:var(--space-16);gap:var(--space-16)}
 .structure-options legend{margin-bottom:var(--space-8)}
 .structure-options label{flex:1;min-width:max-content}
 .structure-options label:has(small){flex-direction:column;align-items:start}
 .structure-options small{font-weight:400}
-.face-setup{display:grid;gap:var(--space-12);align-content:start}
+.face-setup{display:grid;gap:var(--space-12);align-content:start;min-width:0}
 .face-structures{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:var(--space-12)}
-.template-setup{width:min(56rem,calc(100vw - 2rem))}
-.template-setup .looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(5rem,1fr))}
-.template-setup .look-option{width:auto;min-width:0}
-.template-setup legend{margin-bottom:var(--space-8)}
-.template-setup .tint-option:has(input:disabled){cursor:default}
-.template-setup .tint-option small{color:var(--text-muted)}
+.structure-dialog .looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(5rem,1fr))}
+.structure-dialog .look-option{width:auto;min-width:0;border-radius:var(--radius-control)}
+.structure-dialog legend{margin-bottom:var(--space-8)}
 .card-art-zone{position:absolute;z-index:3;display:grid;place-items:center;pointer-events:auto}
 .card-art-control{font-size:var(--text-small);padding-inline:var(--space-12)}
 @media(hover:hover) and (pointer:fine){

@@ -4,8 +4,8 @@ import { api, uploadArt } from "/public/api.js";
 import { artBackground, artUrl, prepareArt } from "/public/art.js";
 import { ArtSearchDialog, Credit } from "/public/art-search.js";
 import { CardFace } from "/public/card-face.js";
-import { CardSetup, FaceOptions, SideTabs } from "/public/card-dialogs.js";
-import { SAVE_DELAY_MS, choices, faceOf, fieldsFor, limits, replaceFace, sameSide, withTypeLine } from "/public/card-model.js";
+import { CardSetup, SideTabs } from "/public/card-dialogs.js";
+import { SAVE_DELAY_MS, choices, cleanCard, faceOf, fieldsFor, limits, replaceFace, sameSide, withTypeLine } from "/public/card-model.js";
 import { frameOf } from "/public/frame.js";
 import { resolveTemplate } from "/public/templates.js";
 import { Confirm, Field } from "/public/ui.js";
@@ -156,7 +156,6 @@ function EditorPage() {
   // Which face of the card the form is editing: [] its front, ["back"], or one of their halves.
   const [side, setSide] = useState([]);
   const [setup, setSetup] = useState(null);
-  const [faceOptions, setFaceOptions] = useState(null);
   const [artOpen, setArtOpen] = useState(false);
   const [frameOpen, setFrameOpen] = useState(false);
   const [textEdit, setTextEdit] = useState(null);
@@ -291,13 +290,14 @@ function EditorPage() {
       title: (group) => {
         if (group === "cost") return "Edit mana cost";
         if (group === "type") return "Edit type line";
+        if (group.startsWith("stat:")) return `Edit ${label(group.slice(5)).toLowerCase()}`;
         const among = (names) => has.filter((key) => names.includes(key)).map((key) => label(key).toLowerCase()).join(" and ");
-        return `Edit ${group === "stat" ? among(["power_toughness", "loyalty", "defense"]) : among(["rules_text", "flavor_text"])}`;
+        return `Edit ${among(["rules_text", "flavor_text"])}`;
       },
       value: (key) => source[key] ?? "",
       max: (key) => limits[key],
       label,
-      change: (key, value) => write(key === "type_line" ? withTypeLine(source, value) : { ...source, [key]: value }),
+      change: (key, value) => write(key === "type_line" ? cleanCard(withTypeLine(source, value)) : { ...source, [key]: value }),
       setRarity: (rarity) => write({ ...source, rarity }),
     };
   };
@@ -330,7 +330,6 @@ function EditorPage() {
           <${SideTabs} card=${current.card} side=${side} onSide=${setSide} />
           <div class="tool-buttons">
             <button type="button" class="quiet edit-structure" onClick=${() => setSetup({ initial: current.card, id: current.id })}>Card setup</button>
-            <button type="button" class="quiet edit-template" onClick=${() => setFaceOptions({ initial: current.card, initialSide: side, id: current.id })}>Template and fields</button>
             <button type="button" class="quiet edit-frame" onClick=${() => setFrameOpen(true)}>Frame</button>
             ${hasArtControl ? null : html`<button type="button" class="quiet" onClick=${() => openArt(side)}>Edit art</button>`}
             <button type="button" class="quiet duplicate-card" onClick=${() => duplicate(current.card)}>Duplicate</button>
@@ -359,9 +358,7 @@ function EditorPage() {
     </section>
     ${frameOpen ? html`<${FrameDialog} card=${editing} onChange=${(card) => edit(current.id, replaceFace(current.card, side, card))} onClose=${() => setFrameOpen(false)} />` : null}
 
-    ${faceOptions ? html`<${FaceOptions} ...${faceOptions} template=${set.default_template} symbol=${set.symbol} symbolSvg=${set.symbol_svg}
-      onCancel=${() => setFaceOptions(null)} onApply=${(card) => edit(faceOptions.id, card)} />` : null}
-    ${setup ? html`<${CardSetup} initial=${setup.initial} creating=${false}
+    ${setup ? html`<${CardSetup} initial=${setup.initial} creating=${false} template=${set.default_template} symbol=${set.symbol} symbolSvg=${set.symbol_svg}
       onCancel=${() => setSetup(null)} onApply=${async (card) => {
         if (!faceOf(card, side)) setSide([]);
         edit(setup.id, card);

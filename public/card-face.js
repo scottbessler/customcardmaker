@@ -3,7 +3,7 @@ import { artBackground, artUrl } from "/public/art.js";
 import { Popup, TextToolbar, useFieldHelp } from "/public/field-help.js";
 import { Mana } from "/public/mana.js";
 import { abilities, chapters, costSymbols, formatted, frameOf, reminders, rulesSize, tokenize } from "/public/frame.js";
-import { SEPARATOR_PATTERN, buildTypeLine, kindOf, parseTypeLine, suggestTypes, withWord } from "/public/types.js";
+import { SEPARATOR_PATTERN, buildTypeLine, featuresFor, kindOf, parseTypeLine, suggestTypes, withWord } from "/public/types.js";
 import { resolveTemplate } from "/public/templates.js";
 
 /** One line of rules text: symbols drawn, reminder text in italics, `[b]`/`[i]`/`[u]` as asked. */
@@ -225,13 +225,14 @@ function TypeWords({ edit, part, autofocus = false }) {
 
 /** Power and toughness as the two fields they are, either side of a slash; loyalty and defense are one. */
 function StatInputs({ edit, field }) {
-  if (field !== "power_toughness") return html`<${Inline} edit=${edit} name=${field} group="stat" autofocus placeholder="—" />`;
+  const group = `stat:${field}`;
+  if (field !== "power_toughness") return html`<${Inline} edit=${edit} name=${field} group=${group} autofocus placeholder="—" />`;
   const [power = "", ...rest] = edit.value(field).split("/");
   const toughness = rest.join("/");
   const change = (p, t) => edit.change(field, p || t ? `${p}/${t}` : "");
-  return html`<${Inline} edit=${edit} name="power" field=${field} group="stat" autofocus label="Power" placeholder="?" value=${power} onValue=${(p) => change(p, toughness)} />
+  return html`<${Inline} edit=${edit} name="power" field=${field} group=${group} autofocus label="Power" placeholder="?" value=${power} onValue=${(p) => change(p, toughness)} />
     <b class="stat-slash" aria-hidden="true">/</b>
-    <${Inline} edit=${edit} name="toughness" field=${field} group="stat" label="Toughness" placeholder="?" value=${toughness} onValue=${(t) => change(power, t)} />`;
+    <${Inline} edit=${edit} name="toughness" field=${field} group=${group} label="Toughness" placeholder="?" value=${toughness} onValue=${(t) => change(power, t)} />`;
 }
 
 /**
@@ -282,7 +283,7 @@ function Part({ part, card, turned, marker, symbol, symbolMask, editPart }) {
     return html`<header class="mtg-name" data-part-face=${part.face ?? undefined} style=${style}>
       ${marker && part.face !== "half" ? html`<i class=${`mtg-dfc ${turned ? "dfc-back" : "dfc-front"}`} aria-hidden="true"></i>` : null}
       <span class="mtg-title">${edit && field("name") ? html`<${Inline} edit=${edit} name="name" placeholder="Name" />` : source.name || html`<em>Untitled</em>`}</span>
-      ${field("mana_cost") ? html`<span class=${`mtg-cost${edit?.active("cost") ? " is-editing" : ""}`}><${Swap} edit=${edit} group="cost"
+      ${field("mana_cost") && (!edit || edit.keys.includes("mana_cost")) ? html`<span class=${`mtg-cost${edit?.active("cost") ? " is-editing" : ""}`}><${Swap} edit=${edit} group="cost"
         edited=${html`<${Inline} edit=${edit} name="mana_cost" group="cost" autofocus placeholder="{2}{U}" />`}>${costSymbols(source.mana_cost).map((s) => html`<${Mana} symbol=${s} />`)}<//></span>` : null}
     </header>`;
   }
@@ -317,14 +318,17 @@ function Part({ part, card, turned, marker, symbol, symbolMask, editPart }) {
   }
   // A stat: the first of its fields the card has. On an editable card it is always its inputs, and
   // so is there to be filled in; printed, only if there is a value.
-  const stat = part.fields.find((f) => f.name !== "type_line" && (edit ? edit.keys.includes(f.name) : source[f.name]));
+  // When a card has several (a creature planeswalker on one layout), the box shows the one its type line names.
+  const asked = new Set(featuresFor(source.type_line ?? "").filter((id) => id !== "power_toughness"));
+  const stats = part.fields.filter((f) => f.name !== "type_line" && (edit ? edit.keys.includes(f.name) : source[f.name]));
+  const stat = stats.find((f) => asked.has(f.name)) ?? stats[0];
   const filled = part.fields.find((f) => source[f.name]);
   const shown = edit ? stat : filled;
   if (!shown) return null;
   const loyalty = shown.name === "loyalty";
-  return html`<div class=${`mtg-pt${loyalty ? " mtg-loyalty" : ""}${edit?.active("stat") ? " is-editing" : ""}`} style=${style}>
+  return html`<div class=${`mtg-pt${loyalty ? " mtg-loyalty" : ""}${edit?.active(`stat:${shown.name}`) ? " is-editing" : ""}`} style=${style}>
     ${edit
-      ? html`<${Swap} edit=${edit} group="stat" edited=${html`<${StatInputs} edit=${edit} field=${shown.name} />`}>${source[shown.name] || html`<span class="ghost">—</span>`}<//>`
+      ? html`<${Swap} edit=${edit} group=${`stat:${shown.name}`} edited=${html`<${StatInputs} edit=${edit} field=${shown.name} />`}>${source[shown.name] || html`<span class="ghost">—</span>`}<//>`
       : source[shown.name]}
   </div>`;
 }

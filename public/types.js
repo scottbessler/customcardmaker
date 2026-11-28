@@ -169,3 +169,6 @@ export function featuresFor(typeLine) {
     ...(types.includes("Battle") ? ["defense"] : []),
   ];
 }
+
+/** Whether the type line says Land, which has no mana cost. */
+export const isLand = (typeLine) => parseTypeLine(typeLine).types.includes("Land");

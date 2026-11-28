@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
-import { openField, typeLine, expectEditor, fillField, fillStat, fillStatField } from "./cards";
+import { typeLine, expectEditor, fillField, fillStat, fillStatField } from "./cards";
 
 async function newCard(page) {
   await registerUser(page, "typer");
@@ -13,9 +13,7 @@ async function newCard(page) {
   await expectEditor(page);
 }
 
-const feature = (page, id: string) => page.locator(`input[name="feature-${id}"]`);
-
-test("the features a card has say which fields it has and which it must have", async ({ page }) => {
+test("the type line says which fields a card has and so which it must have", async ({ page }) => {
   await newCard(page);
   const missing = page.locator(".missing");
   // A new card has a mana cost: a name and a type line are what it needs.
@@ -26,43 +24,29 @@ test("the features a card has say which fields it has and which it must have", a
   await typeLine(page, "Instant");
   await expect(missing).toHaveText("");
 
-  // Power/toughness is another thing to fill in once it is on; the shared fields stay.
-  await page.click(".edit-template");
-  await feature(page, "power_toughness").check();
-  await page.click(".apply-template");
+  // A creature has power and toughness, another thing to fill in; the shared fields stay.
+  await typeLine(page, "Creature");
   await expect(missing).toHaveText("Needs power / toughness");
   await expect(page.locator('input[name="name"]')).toHaveValue("Bolt");
   await fillStat(page, "2/2");
   await expect(missing).toHaveText("");
 
-  // Features combine: a creature planeswalker needs both stats.
-  await page.click(".edit-template");
-  await feature(page, "loyalty").check();
-  await page.click(".apply-template");
+  // Features combine: a creature planeswalker needs both stats; the box shows the one the type names.
+  await typeLine(page, "Creature Planeswalker");
   await expect(missing).toHaveText("Needs loyalty");
   await fillStatField(page, "loyalty", "3");
+  await expect(missing).toHaveText("");
+  await expect(page.locator(".preview .mtg-loyalty")).toHaveText("3");
+  await typeLine(page, "Creature");
+  await expect(page.locator(".preview .mtg-pt:not(.mtg-loyalty)"), "a stat that was filled in stays").toHaveText("2/2");
 
-  // Turning a feature off drops its field with it.
-  await page.click(".edit-template");
-  await feature(page, "power_toughness").uncheck();
-  await page.click(".apply-template");
-  await expect(page.locator(".preview .mtg-pt")).toHaveCount(0);
+  // Land has no mana cost.
   await fillField(page, "rules_text", "+1: Draw a card");
-  await fillField(page, "mana_cost", "{2}{R}");
-  await page.click(".edit-template");
-  await feature(page, "cost").uncheck();
-  await page.click(".apply-template");
-  await expect(page.locator('input[name="mana_cost"]')).toHaveCount(0);
-  await expect(await openField(page, "rules_text")).toHaveValue("+1: Draw a card");
+  await typeLine(page, "Land");
+  await expect(page.locator(".preview .mtg-cost")).toHaveCount(0);
   await expect(page.locator(".save-state")).toHaveText(/Saved/);
-
-  // It is saved with those features, and the fields come back as they allow.
   await page.reload();
-  await page.click(".edit-template");
-  await expect(feature(page, "loyalty")).toBeChecked();
-  await expect(feature(page, "cost")).not.toBeChecked();
-  await expect(feature(page, "power_toughness")).not.toBeChecked();
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page.locator('input[name="name"]')).toHaveValue("Bolt");
-  await expect(page.locator('input[name="mana_cost"]')).toHaveCount(0);
+  await expect(page.locator(".preview .mtg-cost")).toHaveCount(0);
+  await expect(page.locator(".preview .mtg-loyalty")).toHaveText("3");
 });

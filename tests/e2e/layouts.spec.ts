@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
-import { toSet, typeLine, fillField, fillStat, fillStatField } from "./cards";
+import { chooseTemplate, toSet, typeLine, fillField, fillStat, fillStatField } from "./cards";
 
 test("planeswalker abilities, saga chapters and reminder text are read from the rules text", async ({ page }) => {
   await page.goto("/");
@@ -53,8 +53,6 @@ test("reminder text is printed in italics, and the rest is not", async ({ page }
   await expect(page.locator(".preview .mtg-rules p")).toHaveCSS("font-style", "normal");
 });
 
-const feature = (page, id: string) => page.locator(`input[name="feature-${id}"]`);
-
 test("a card becomes a planeswalker, a saga or a token by what it has and how it is drawn, and keeps it", async ({ page }) => {
   await registerUser(page, "layouter");
   await page.fill('.new-set input[name="name"]', "Layouts");
@@ -65,11 +63,7 @@ test("a card becomes a planeswalker, a saga or a token by what it has and how it
   await page.getByRole("button", { name: "Start editing" }).click();
   const preview = page.locator(".preview .mtg-card");
   await expect(preview).toHaveClass(/lay-modern/);
-  await page.click(".edit-template");
-  await expect(feature(page, "cost")).toBeChecked();
-  await page.locator('.look-option:has(input[value="planeswalker"])').click();
-  await expect(feature(page, "loyalty")).toBeDisabled();
-  await page.click(".apply-template");
+  await chooseTemplate(page, "planeswalker");
   await fillStatField(page, "loyalty", "4");
   await fillField(page, "rules_text", "+1: Draw a card\n−3: Destroy target creature\n: Static ability");
   await expect(preview.locator(".pw-row")).toHaveCount(3);
@@ -81,18 +75,12 @@ test("a card becomes a planeswalker, a saga or a token by what it has and how it
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/lay-planeswalker/);
   await expect(page.locator(".preview .pw-row")).toHaveCount(3);
 
-  await page.click(".edit-template");
-  await page.locator('.look-option:has(input[value="saga"])').click();
-  await expect(feature(page, "power_toughness")).toBeDisabled();
-  await page.click(".apply-template");
+  await chooseTemplate(page, "saga");
   await fillField(page, "rules_text", ": (Reminder.)\nI: One\nII, III: Two");
   await expect(page.locator(".preview .saga-row")).toHaveCount(2);
   await expect(page.locator(".preview .saga-mark")).toHaveCount(3);
 
-  await page.click(".edit-template");
-  await page.locator('.look-option:has(input[value="token"])').click();
-  await expect(feature(page, "cost")).toBeDisabled();
-  await page.click(".apply-template");
+  await chooseTemplate(page, "token");
   await expect(preview).toHaveClass(/lay-token/);
   await expect(page.locator('input[name="mana_cost"]')).toHaveCount(0);
   await expect(page.locator(".preview .mtg-cost")).toBeHidden();
@@ -148,9 +136,7 @@ test("a standard card is split the way a real one is", async ({ page }) => {
   await page.getByRole("button", { name: "Start editing" }).click();
   await page.fill('input[name="name"]', "Split Check");
   await fillField(page, "mana_cost", "{1}{U}");
-  await page.click(".edit-template");
-  await page.check('input[name="feature-power_toughness"]');
-  await page.click(".apply-template");
+  await typeLine(page, "Creature");
   await fillStat(page, "2/2");
 
   const card = page.locator(".preview .mtg-card");
@@ -172,7 +158,7 @@ test("a standard card is split the way a real one is", async ({ page }) => {
   await expect(page.locator(".save-state")).toHaveText(/Saved/);
 
   // One look so far, and only a look may be the set's default.
-  await page.click(".edit-template");
+  await page.click(".edit-structure");
   await expect(page.locator(".look-option")).toHaveCount(7);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await toSet(page);

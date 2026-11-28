@@ -70,9 +70,6 @@ test("the preview follows the form and the frame follows the mana cost", async (
   await fillField(page, "mana_cost", "{1}{U}");
   await typeLine(page, "Creature — Merfolk Wizard");
   await fillField(page, "rules_text", "Flying\n{T}: Draw a card.");
-  await page.click(".edit-template");
-  await page.check('input[name="feature-power_toughness"]');
-  await page.click(".apply-template");
   await fillStat(page, "2/3");
   await page.locator('.preview select[name="rarity"]').selectOption("rare");
 
@@ -271,21 +268,20 @@ test("the name, type, stats and artist are always fields on the card, and the fo
 test("power and toughness are two fields either side of a slash", async ({ page }) => {
   await createSet(page);
   await addCard(page);
-  await page.click(".edit-template");
-  await page.check('input[name="feature-power_toughness"]');
-  await page.click(".apply-template");
-  const [power, toughness] = ["power", "toughness"].map((name) => page.locator(`.preview input[name="${name}"]`));
-  await power.fill("*");
-  await toughness.fill("1+*");
+  await typeLine(page, "Creature");
+  const box = page.locator(".preview .mtg-pt");
+  await fillStat(page, "*/1+*");
   await expect(page.locator(".save-state")).toHaveText("Saved");
   await page.reload();
-  await expect(power).toHaveValue("*");
-  await expect(toughness).toHaveValue("1+*");
-  await power.fill("");
-  await toughness.fill("");
+  await expect(box).toHaveText("*/1+*");
+  // Touched, it is the two fields; empty, the box is still there to be filled in.
+  await box.locator(".card-edit-target").click();
+  await expect(page.locator('.preview input[name="power"]')).toHaveValue("*");
+  await expect(page.locator('.preview input[name="toughness"]')).toHaveValue("1+*");
+  await fillStat(page, "/");
   await expect(page.locator(".save-state")).toHaveText("Saved");
   await page.reload();
-  await expect(power).toHaveValue("");
+  await expect(box).toHaveText("—");
 });
 
 test("edits survive a reload", async ({ page }) => {
@@ -452,12 +448,10 @@ test("the part being edited is ringed, grows to fit, and the stat is not hidden 
   await expect(preview.locator(".mtg-box")).toHaveCSS("outline-style", "solid");
   await expect(rules).toHaveCSS("caret-color", /rgb/);
   // The stats stand above the text box, so the box's ring does not hide them.
-  await page.click(".edit-template");
-  await page.check('input[name="feature-power_toughness"]');
-  await page.click(".apply-template");
+  await typeLine(page, "Creature");
   const stat = (await preview.locator(".mtg-pt").boundingBox())!;
   const top = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.className, [stat.x + stat.width / 4, stat.y + stat.height / 2]);
-  expect(String(top)).toContain("card-inline");
+  expect(String(top), "the stat is on top of the text box").toContain("card-edit-target");
 });
 
 test("the set page shows every card and its settings", async ({ page }) => {
@@ -481,7 +475,7 @@ test("the tools are together under the card, and the frame is a dialog", async (
   const tools = page.locator(".card-tools");
   const box = (await tools.boundingBox())!;
   expect(box.y, "under the card").toBeGreaterThanOrEqual(card.y + card.height);
-  await Promise.all(["Card setup", "Template and fields", "Frame", "Duplicate", "Delete"].map((name) =>
+  await Promise.all(["Card setup", "Frame", "Duplicate", "Delete"].map((name) =>
     expect(tools.getByRole("button", { name, exact: true })).toBeVisible()));
   await expect(page.locator(".card-form, .set-default-template")).toHaveCount(0);
 

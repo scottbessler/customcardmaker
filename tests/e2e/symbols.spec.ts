@@ -72,9 +72,7 @@ test("a card renders symbols in the cost and rules text", async ({ page }) => {
   await fillField(page, "mana_cost", "{2}{W/U}{G/P}");
   await typeLine(page, "Creature — Human Wizard");
   await fillField(page, "rules_text", "{T}: Add {R}, {G}, or {B}.\n{X}{U}{U}, {T}: Draw a card.");
-  await page.click(".edit-template");
-  await page.check('input[name="feature-power_toughness"]');
-  await page.click(".apply-template");
+  await typeLine(page, "Creature");
   await fillStat(page, "2/2");
   const card = page.locator(".preview .mtg-card");
   await expect(card.locator(".mana")).toHaveCount(3 + 4 + 4);
