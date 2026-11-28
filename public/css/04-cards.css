@@ -38,12 +38,14 @@ button.mtg-card{cursor:pointer}
 .mtg-pip[data-symbol=shield]{clip-path:polygon(8% 0,92% 0,85% 69%,50% 100%,15% 69%)}
 .mtg-pip[data-symbol=star]{clip-path:polygon(50% 0,62% 35%,100% 38%,70% 62%,79% 100%,50% 78%,21% 100%,30% 62%,0 38%,38% 35%)}
 .mtg-box{border-radius:.9cqw;background-color:var(--box);background-image:radial-gradient(ellipse at 50% 35%,var(--box),color-mix(in srgb,var(--box) 88%,var(--lo)));padding:2.4cqw 3cqw;box-shadow:0 0 0 .45cqw color-mix(in srgb,var(--lo) 40%,black),inset 0 0 2.6cqw color-mix(in srgb,var(--lo) 22%,transparent);overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start}
-.mtg-rules{font-size:var(--rules-size);line-height:1.22}
+/* Rules start at the top of the box and flavor sits at the bottom of it: the rules block fills
+   the box, and the flavor's auto margin takes up what is left between them. */
+.mtg-rules{font-size:var(--rules-size);line-height:1.22;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 .mtg-rules p{margin:0 0 .6em}
 .mtg-rules p:last-child{margin-bottom:0}
 /* Reminder text — the words in parentheses — is printed in italics. */
 .mtg-rules .reminder{font-style:italic}
-.mtg-flavor{margin-top:.7em;font-style:italic}
+.mtg-flavor{margin-top:auto;padding-top:.7em;font-style:italic}
 .mtg-pt{position:absolute;right:2cqw;bottom:-2.8cqw;min-width:15cqw;padding:.8cqw 2.6cqw;border-radius:2cqw;background-color:var(--box);background-image:linear-gradient(180deg,color-mix(in srgb,var(--box) 65%,white),var(--box) 55%,color-mix(in srgb,var(--box) 85%,var(--lo)));font-size:5cqw;font-weight:800;text-align:center;line-height:1.1;box-shadow:0 0 0 .5cqw var(--card-text),0 0 0 1cqw color-mix(in srgb,var(--lo) 55%,black),0 .6cqw .8cqw 1cqw var(--shadow-40)}
 .mtg-foot{position:absolute;left:2cqw;right:19cqw;bottom:-6.1cqw;display:flex;flex-direction:column;align-items:flex-start;gap:.5cqw;color:var(--card-foot-ink);font-size:2.5cqw;font-weight:700;line-height:1;letter-spacing:.02em;white-space:nowrap}
 .mtg-foot span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -194,3 +196,19 @@ button.mtg-card{cursor:pointer}
 .mtg-dfc.dfc-back{background:var(--card-text)}
 .has-back .mtg-title{flex:1;min-width:0}
 .art-card .mtg-dfc{display:none}
+
+/* Editing in place: a real field standing where the printed text is, in the card's own type
+   (it is rendered inside the element that shows the text, so everything is inherited). The part
+   being edited is ringed from outside, over its neighbours, so no plate or box clips the ring;
+   the field itself has no outline of its own, only a tint while it holds the caret. Side padding
+   gives the caret room at either end of the text, and the negative margin takes it back so the
+   text does not move when editing starts. */
+.is-editing{z-index:5;outline:.6cqw solid var(--gold-hi);outline-offset:.4cqw}
+.card-inline{font:inherit;letter-spacing:inherit;line-height:inherit;color:inherit;caret-color:currentColor;text-align:inherit;background:transparent;border:0;border-radius:.6cqw;box-shadow:none;margin:0 -.6cqw;padding:0 .6cqw;min-height:0;width:calc(100% + 1.2cqw);min-width:0;outline:none}
+.card-inline:focus,.card-inline:focus-visible{outline:none;background:color-mix(in srgb,var(--gold-hi) 24%,transparent)}
+input.card-inline{line-height:1.3}
+/* Multi-line fields grow with what is typed (card-face.js), so no line is scrolled out of sight. */
+textarea.card-inline{display:block;flex:none;resize:none;overflow:hidden;height:auto;min-height:0}
+.card-inline-mana_cost{width:26cqw;margin-right:-.6cqw;text-align:right}
+.card-inline-flavor_text{font-style:italic;margin-top:auto}
+.mtg-pt .card-inline{width:11cqw;margin:0;text-align:center}

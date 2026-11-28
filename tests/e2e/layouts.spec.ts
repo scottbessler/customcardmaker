@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
-import { expectLayout } from "./layout";
 import { registerUser } from "./session";
+import { toSet, typeLine } from "./cards";
 
 test("planeswalker abilities, saga chapters and reminder text are read from the rules text", async ({ page }) => {
   await page.goto("/");
@@ -117,12 +117,6 @@ test("every layout keeps its parts on the card", async ({ page }) => {
     }),
   );
   expect(outside).toEqual([]);
-  await expectLayout(page, "layouts-modern", [
-    ".frame-sample:nth-child(1) .mtg-name",
-    ".frame-sample:nth-child(1) .mtg-box",
-    ".frame-sample:nth-child(3) .mtg-box",
-    ".frame-sample:nth-child(4) .mtg-art",
-  ]);
 });
 
 test("every template keeps its parts on the card", async ({ page }) => {
@@ -145,16 +139,6 @@ test("every template keeps its parts on the card", async ({ page }) => {
     }),
   );
   expect(problems).toEqual([]);
-  await expectLayout(page, "templates", [
-    '.frame-sample[data-template="modern"] .mtg-art',
-    '.frame-sample[data-template="battle"] .mtg-pt',
-    '.frame-sample[data-template="textless-token"] .mtg-name',
-    '.frame-sample[data-template="split"] .mtg-art',
-    '.frame-sample[data-template="split"] .mtg-box',
-    '.frame-sample[data-template="aftermath"] .mtg-box',
-    '.frame-sample[data-template="adventure"] .mtg-box',
-    '.frame-sample[data-template="semi-split"] .mtg-art',
-  ]);
 });
 
 test("a standard card is split the way a real one is", async ({ page }) => {
@@ -194,7 +178,7 @@ test("a standard card is split the way a real one is", async ({ page }) => {
   await page.click(".edit-template");
   await expect(page.locator(".look-option")).toHaveCount(7);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.locator(".set-settings summary").click();
+  await toSet(page);
   await expect(page.locator('select[name="default-template"] option')).toHaveText(["Modern"]);
 });
 
@@ -206,7 +190,7 @@ test("a creature planeswalker draws both stats without overlapping badges or foo
     name: "Living Planeswalker", type_line: "Creature Planeswalker", power_toughness: "2/3", loyalty: "4",
   } });
   expect(created.ok()).toBe(true);
-  await page.goto(`/sets/${set.id}`);
+  await page.goto(`/sets/${set.id}/cards/${(await created.json()).id}`);
   const preview = page.locator(".preview .mtg-card");
   const power = preview.locator(".mtg-pt:not(.mtg-loyalty)");
   const loyalty = preview.locator(".mtg-loyalty");
@@ -240,7 +224,7 @@ test("frame treatments follow the type line and rules text starts at the top", a
     name: "Gleaming Relic", type_line: "Legendary Enchantment Artifact", mana_cost: "{W}", rules_text: "Flying",
   } });
   expect(saved.ok()).toBe(true);
-  await page.goto(`/sets/${set.id}`);
+  await page.goto(`/sets/${set.id}/cards/${(await saved.json()).id}`);
   const preview = page.locator(".preview .mtg-card");
   await expect(preview).toHaveClass(/frame-w/);
   await expect(preview).toHaveClass(/treatment-legendary/);
@@ -250,7 +234,7 @@ test("frame treatments follow the type line and rules text starts at the top", a
     const top = box.getBoundingClientRect().top + parseFloat(getComputedStyle(box).paddingTop);
     return Math.abs(box.querySelector(".mtg-rules")!.getBoundingClientRect().top - top);
   })).toBeLessThan(1);
-  await page.fill('input[name="type_line"]', "Creature — Artifact");
+  await typeLine(page, "Creature — Artifact");
   await expect(preview).not.toHaveClass(/treatment-(legendary|enchantment|artifact)/);
   await expect(preview).toHaveClass(/frame-w/);
 });

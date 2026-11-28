@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import { expectEditor } from "./cards";
 import { registerUser } from "./session";
 
 // A real 1x1 red PNG. The browser decodes it and re-encodes it as a JPEG before
@@ -16,7 +17,7 @@ async function setWithCard(page) {
   await expect(page.locator("h1")).toBeVisible();
   await page.click(".add-card");
   await page.getByRole("button", { name: "Start editing" }).click();
-  await expect(page.locator(".filmstrip .mtg-card")).toHaveCount(1);
+  await expectEditor(page);
   await page.click(".preview .card-art-control");
 }
 
@@ -42,7 +43,7 @@ test("uploaded art shows on the card, in the strip, and survives a reload", asyn
 
   await upload(page);
   await expect(page.locator(".preview .mtg-art")).toHaveClass(/has-art/);
-  await expect(page.locator(".filmstrip .mtg-art")).toHaveClass(/has-art/);
+  await expect(page.locator(".preview .mtg-art")).toHaveClass(/has-art/);
   await expect(page.locator(".art-thumb")).toHaveAttribute("style", /\/api\/art\//);
   await expect(page.locator(".file-button")).toContainText("Replace image");
   await expect(page.locator(".save-state")).toHaveText("Saved");
@@ -64,7 +65,7 @@ test("art can be removed from a card", async ({ page }) => {
   await expect(page.locator(".preview .mtg-art")).toHaveClass(/has-art/);
   await page.click(".remove-art");
   await expect(page.locator(".preview .mtg-art")).not.toHaveClass(/has-art/);
-  await expect(page.locator(".filmstrip .mtg-art")).not.toHaveClass(/has-art/);
+  await expect(page.locator(".preview .mtg-art")).not.toHaveClass(/has-art/);
   await expect(page.locator(".remove-art")).toBeDisabled();
   await expect(page.locator(".save-state")).toHaveText("Saved");
   await page.reload();
@@ -107,14 +108,14 @@ test("crop position and zoom update the art, survive reload, and reset", async (
   await zoom.press("End");
   await expect(thumb).toHaveClass(/art-zoomed/);
   await expect(preview).toHaveClass(/art-zoomed/);
-  await expect(page.locator(".filmstrip .mtg-art")).toHaveClass(/art-zoomed/);
+  await expect(page.locator(".preview .mtg-art")).toHaveClass(/art-zoomed/);
   expect(await preview.evaluate((art) => getComputedStyle(art, "::before").transform)).toBe("matrix(3, 0, 0, 3, 0, 0)");
   await expect(preview).toHaveCSS("background-position", "50% 50%");
   await horizontal.press("ArrowRight");
   await vertical.press("ArrowLeft");
   await expect(thumb).toHaveCSS("background-position", "51% 49%");
   await expect(preview).toHaveCSS("background-position", "51% 49%");
-  await expect(page.locator(".filmstrip .mtg-art")).toHaveCSS("background-position", "51% 49%");
+  await expect(page.locator(".preview .mtg-art")).toHaveCSS("background-position", "51% 49%");
   await expect(page.locator(".save-state")).toHaveText("Saved");
 
   await page.reload();

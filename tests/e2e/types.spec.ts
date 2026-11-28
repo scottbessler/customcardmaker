@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
+import { expectEditor, typeLine, typePills } from "./cards";
 
 async function newCard(page) {
   await registerUser(page);
@@ -9,158 +10,121 @@ async function newCard(page) {
   await expect(page.locator("h1")).toBeVisible();
   await page.click(".add-card");
   await page.getByRole("button", { name: "Start editing" }).click();
-  await expect(page.locator(".filmstrip .mtg-card")).toHaveCount(1);
+  await expectEditor(page);
 }
 
-const line = (page) => page.locator('input[name="type_line"]');
-const supertype = (page, name: string) => page.locator(".supertype-pick", { hasText: name });
-const type = (page, name: string) => page.locator(".type-pick", { hasText: name });
-const subtype = (page) => page.locator('input[name="subtype"]');
-const tokens = (page) => page.locator(".subtype-token");
-const options = (page) => page.locator(".subtype-option");
+const entry = (page) => page.locator('input[name="type-entry"]');
+const options = (page) => page.locator(".type-popup .type-option");
+const printed = (page) => page.locator(".preview .mtg-type span");
 
-test("supertype and type buttons write the type line", async ({ page }) => {
+test("one box takes supertypes, types and subtypes, and files each where it goes", async ({ page }) => {
   await newCard(page);
-  await supertype(page, "Legendary").click();
-  await type(page, "Creature").click();
-  await expect(line(page)).toHaveValue("Legendary Creature");
-  await type(page, "Artifact").click();
-  await expect(line(page)).toHaveValue("Legendary Creature Artifact");
-  await expect(type(page, "Artifact")).toHaveAttribute("aria-pressed", "true");
+  // Typed out of order: the line is always supertypes, card types, then subtypes.
+  await entry(page).fill("elf");
+  await entry(page).press("Enter");
+  await entry(page).fill("creature");
+  await entry(page).press("Enter");
+  await entry(page).fill("legendary");
+  await entry(page).press("Enter");
+  await expect(typePills(page)).toHaveText(["Legendary×", "Creature×", "Elf×"]);
+  await expect(printed(page)).toHaveText("Legendary Creature — Elf");
+  await expect(page.locator(".pill-supertype")).toHaveText("Legendary×");
+  await expect(page.locator(".pill-type")).toHaveText("Creature×");
+  await expect(page.locator(".pill-subtype")).toHaveText("Elf×");
+});
 
-  // Pressing a pressed button takes it back off.
-  await type(page, "Creature").click();
-  await supertype(page, "Legendary").click();
-  await expect(line(page)).toHaveValue("Artifact");
+test("suggestions come from all three parts and a pick goes to its own", async ({ page }) => {
+  await newCard(page);
+  await entry(page).fill("leg");
+  await expect(options(page).first()).toContainText("Legendary");
+  await expect(options(page).first()).toContainText("supertype");
+  await options(page).first().click();
+  await entry(page).fill("art");
+  await expect(options(page).first()).toContainText("Artifact");
+  await expect(options(page).first()).toContainText("type");
+  await options(page).first().click();
+  await entry(page).fill("equ");
+  await expect(options(page).first()).toContainText("Equipment");
+  await expect(options(page).first()).toContainText("subtype");
+  await options(page).first().click();
+  await expect(printed(page)).toHaveText("Legendary Artifact — Equipment");
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/frame-artifact/);
 });
 
-test("subtypes are suggested for the chosen type and added with Enter", async ({ page }) => {
+test("subtypes offered follow the chosen type, and skip what is already there", async ({ page }) => {
   await newCard(page);
-  await expect(subtype(page), "no type yet, nothing to be a subtype of").toBeDisabled();
-  await type(page, "Creature").click();
-  await expect(subtype(page)).toBeEnabled();
-
-  await subtype(page).fill("elf");
-  await expect(options(page).first()).toHaveText("Elf");
-  await expect(subtype(page)).toHaveAttribute("aria-expanded", "true");
-  await subtype(page).press("Enter");
-  await expect(line(page)).toHaveValue("Creature — Elf");
-  await expect(tokens(page)).toHaveText(["Elf×"]);
-
-  await subtype(page).fill("druid");
-  await subtype(page).press("ArrowDown");
-  await subtype(page).press("Enter");
-  await expect(line(page)).toHaveValue("Creature — Elf Druid");
-  await expect(page.locator(".preview .mtg-type")).toContainText("Creature — Elf Druid");
-});
-
-test("suggestions follow the type, rank prefixes first, and skip what is already there", async ({ page }) => {
-  await newCard(page);
-  await type(page, "Artifact").click();
-  await subtype(page).fill("equ");
-  await expect(options(page).first()).toHaveText("Equipment");
-  await subtype(page).fill("elf");
-  await expect(options(page), "an artifact has no Elf subtype to offer").toHaveCount(0);
-
-  await type(page, "Artifact").click();
-  await type(page, "Creature").click();
-  await subtype(page).fill("an");
-  const names = await options(page).allTextContents();
-  expect(names.length).toBeGreaterThan(1);
-  expect(names[0].toLowerCase().startsWith("an"), "names that start with the query come first").toBe(true);
-  await subtype(page).fill("angel");
-  await subtype(page).press("Enter");
-  await subtype(page).fill("angel");
+  await entry(page).fill("artifact ");
+  await expect(typePills(page)).toHaveText(["Artifact×"]);
+  await entry(page).fill("elf");
+  await expect(options(page), "an artifact has no Elf to offer").toHaveCount(0);
+  await page.locator(".pill-remove").click();
+  await entry(page).fill("creature ");
+  await entry(page).fill("angel");
+  await entry(page).press("Enter");
+  await entry(page).fill("angel");
   await expect(options(page), "Angel is already chosen").toHaveCount(0);
 });
 
-test("a subtype nobody listed can still be typed, and is capitalised", async ({ page }) => {
+test("arrows choose, Enter takes the typed word otherwise, Tab completes the best match", async ({ page }) => {
   await newCard(page);
-  await type(page, "Creature").click();
-  await subtype(page).fill("zorbfoo");
-  await subtype(page).press("Enter");
-  await expect(line(page)).toHaveValue("Creature — Zorbfoo");
-  await expect(tokens(page)).toHaveText(["Zorbfoo×"]);
-});
-
-test("a subtype with a space in it stays one subtype", async ({ page }) => {
-  await newCard(page);
-  await line(page).fill("Creature — Time Lord Wizard");
-  await expect(tokens(page)).toHaveText(["Time Lord×", "Wizard×"]);
-  await tokens(page).first().getByRole("button").click();
-  await expect(line(page)).toHaveValue("Creature — Wizard");
-});
-
-test("Backspace in the empty box removes the last subtype", async ({ page }) => {
-  await newCard(page);
-  await line(page).fill("Creature — Elf Druid");
-  await subtype(page).focus();
-  await subtype(page).press("Backspace");
-  await expect(line(page)).toHaveValue("Creature — Elf");
-  await subtype(page).press("Backspace");
-  await expect(line(page)).toHaveValue("Creature");
-});
-
-test("typing the line by hand and using the buttons agree", async ({ page }) => {
-  await newCard(page);
-  await line(page).fill("Basic Land — Forest");
-  await expect(supertype(page, "Basic")).toHaveAttribute("aria-pressed", "true");
-  await expect(type(page, "Land")).toHaveAttribute("aria-pressed", "true");
-  await expect(type(page, "Creature")).toHaveAttribute("aria-pressed", "false");
-  await expect(tokens(page)).toHaveText(["Forest×"]);
-  await expect(page.locator(".preview .mtg-card")).toHaveClass(/frame-land/);
-
-  // A word the buttons do not know survives being clicked around.
-  await line(page).fill("Tribal Instant — Arcane");
-  await type(page, "Instant").click();
-  await expect(line(page)).toHaveValue("Tribal — Arcane");
-});
-
-test("the subtype box is a labelled combobox for assistive tech", async ({ page }) => {
-  await newCard(page);
-  await type(page, "Creature").click();
-  const box = subtype(page);
-  await expect(box).toHaveAttribute("role", "combobox");
-  await expect(box).toHaveAttribute("aria-controls", "subtype-options");
-  await box.fill("el");
-  await box.press("ArrowDown");
+  await entry(page).fill("creature ");
+  await entry(page).fill("el");
+  await entry(page).press("ArrowDown");
   await expect(options(page).first()).toHaveAttribute("aria-selected", "true");
-  const active = await box.getAttribute("aria-activedescendant");
+  const active = await entry(page).getAttribute("aria-activedescendant");
   expect(active).toBe(await options(page).first().getAttribute("id"));
-  await box.press("Escape");
+  await entry(page).press("Escape");
   await expect(options(page)).toHaveCount(0);
+
+  await entry(page).fill("zorbfoo");
+  await entry(page).press("Enter");
+  await expect(typePills(page).last()).toHaveText("Zorbfoo×");
+  await entry(page).fill("dru");
+  await entry(page).press("Tab");
+  await expect(typePills(page).last()).toHaveText("Druid×");
 });
 
-test("supplemental card types can be picked and edited as text", async ({ page }) => {
+test("a subtype with a space in it stays one pill, and a pasted line is read as a line", async ({ page }) => {
   await newCard(page);
-  await page.locator(".supplemental-types summary").click();
-  const extras = page.getByRole("group", { name: "Supplemental card types" });
-  await extras.getByRole("button", { name: "Scheme" }).click();
-  await expect(line(page)).toHaveValue("Scheme");
-  await line(page).fill("plane — Amonkhet");
-  const plane = extras.getByRole("button", { name: "Plane", exact: true });
-  await expect(plane).toHaveAttribute("aria-pressed", "true");
-  await plane.click();
-  await expect(line(page)).toHaveValue("— Amonkhet");
-  await expect(tokens(page)).toContainText("Amonkhet");
+  await typeLine(page, "Creature — Time Lord Wizard");
+  await expect(typePills(page)).toHaveText(["Creature×", "Time Lord×", "Wizard×"]);
+  await typePills(page).nth(1).getByRole("button").click();
+  await expect(printed(page)).toHaveText("Creature — Wizard");
 });
 
-test("removing the last type preserves subtypes through reload and retyping", async ({ page }) => {
+test("Backspace in the empty box removes the last pill", async ({ page }) => {
   await newCard(page);
-  await line(page).fill("Creature—Time Lord");
-  await expect(tokens(page)).toHaveCount(1);
-  await expect(tokens(page)).toContainText("Time Lord");
-  await type(page, "Creature").click();
-  await expect(line(page)).toHaveValue("— Time Lord");
-  await expect(subtype(page)).toBeEnabled();
-  await subtype(page).fill("wizard");
-  await page.getByRole("button", { name: "Add typed subtype" }).click();
-  await expect(line(page)).toHaveValue("— Time Lord Wizard");
+  await typeLine(page, "Legendary Creature — Elf Druid");
+  await entry(page).focus();
+  await entry(page).press("Backspace");
+  await expect(printed(page)).toHaveText("Legendary Creature — Elf");
+  await entry(page).press("Backspace");
+  await entry(page).press("Backspace");
+  await expect(printed(page)).toHaveText("Legendary");
+});
+
+test("the type box is a labelled combobox, and the line survives a reload", async ({ page }) => {
+  await newCard(page);
+  await expect(entry(page)).toHaveAttribute("role", "combobox");
+  await expect(page.getByRole("combobox", { name: "Type line" })).toBeVisible();
+  await typeLine(page, "Basic Land — Forest");
+  await expect(page.locator(".preview .mtg-card")).toHaveClass(/frame-land/);
   await expect(page.locator(".save-state")).toHaveText("Saved");
-
   await page.reload();
-  await expect(tokens(page)).toHaveCount(2);
-  await type(page, "Creature").click();
-  await expect(line(page)).toHaveValue("Creature — Time Lord Wizard");
+  await expect(typePills(page)).toHaveText(["Basic×", "Land×", "Forest×"]);
+});
+
+test("typing the type line on the card itself offers completions too", async ({ page }) => {
+  await newCard(page);
+  const preview = page.locator(".preview");
+  await preview.getByRole("button", { name: "Edit type line" }).click();
+  const field = preview.getByLabel("Type line", { exact: true });
+  await field.pressSequentially("Creature El");
+  await expect(options(page).first()).toContainText("subtype");
+  const first = (await options(page).first().textContent())!;
+  await field.press("Enter");
+  // Choosing a subtype with no dash yet adds it.
+  await expect(field).toHaveValue(new RegExp(`^Creature — ${first.replace(/subtype$/, "")}`));
+  await page.keyboard.press("Escape");
+  await expect(typePills(page).first()).toHaveText("Creature×");
 });

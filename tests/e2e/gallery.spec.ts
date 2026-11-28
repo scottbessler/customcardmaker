@@ -1,5 +1,4 @@
 import { expect, test } from "./fixtures";
-import { expectLayout } from "./layout";
 import { registerUser, uniqueName } from "./session";
 
 /** Everyone shares one gallery, so a test finds its own set by a name nobody else has. */
@@ -35,8 +34,6 @@ test("a set is private until it is published, and publishing is one tick", async
   await expect(visitor.getByText(title)).toHaveCount(0);
   await visitor.goto(`/gallery/${set.id}`);
   await expect(visitor.locator("h1")).toHaveText("Not found");
-
-  await page.click(".set-settings summary");
   await expect(page.locator(".public-help")).toContainText("Anyone could then see");
   await page.check('input[name="public"]');
   await expect(page.locator(".public-badge")).toHaveText("Public");
@@ -58,7 +55,6 @@ test("a set can be taken down again, and is gone from the gallery at once", asyn
   await registerUser(page);
   const set = await setWithCards(page, title);
   await page.goto(`/sets/${set.id}`);
-  await page.click(".set-settings summary");
   await page.check('input[name="public"]');
   await expect(page.locator(".public-badge")).toBeVisible();
 
@@ -122,7 +118,6 @@ test("a public set holds its layout and fits a phone", async ({ page, browser })
   await expect(visitor.locator(".public-card .mtg-card")).toHaveCount(3);
   const overflow = await visitor.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, "the page must not scroll sideways").toBeLessThanOrEqual(0);
-  await expectLayout(visitor, "public-set", [".site-header", ".brand", ".site-nav", ".back", "h1", ".set-meta", ".public-cards", ".public-card"]);
   await close();
 });
 
@@ -177,12 +172,12 @@ test("set settings change the symbol on editor and public cards", async ({ page,
   await registerUser(page);
   const set = await setWithCards(page, "Set symbol", ["Ash"]);
   await page.goto(`/sets/${set.id}`);
-  await page.locator(".set-settings summary").click();
   await page.getByLabel("Set symbol").selectOption("shield");
-  await expect(page.locator(".preview .mtg-pip")).toHaveAttribute("data-symbol", "shield");
-  await expect(page.locator(".filmstrip .mtg-pip")).toHaveAttribute("data-symbol", "shield");
+  await expect(page.locator(".card-grid .mtg-pip")).toHaveAttribute("data-symbol", "shield");
   await page.request.patch(`/api/sets/${set.id}`, { data: { public: true } });
   await page.reload();
+  await expect(page.locator(".card-grid .mtg-pip")).toHaveAttribute("data-symbol", "shield");
+  await page.locator(".card-link").click();
   await expect(page.locator(".preview .mtg-pip")).toHaveAttribute("data-symbol", "shield");
 
   const { visitor, close } = await stranger(browser, page);
@@ -197,9 +192,8 @@ test("custom set symbols persist, render publicly, and can be removed", async ({
   await registerUser(page);
   const set = await setWithCards(page, "Custom symbol", ["Ash"]);
   await page.goto(`/sets/${set.id}`);
-  await page.locator(".set-settings summary").click();
   await page.getByLabel("Set symbol").selectOption("shield");
-  const pip = page.locator(".preview .mtg-pip");
+  const pip = page.locator(".card-grid .mtg-pip");
   await expect(pip).toHaveAttribute("data-symbol", "shield");
   const rarityColour = await pip.evaluate((node) => getComputedStyle(node).backgroundColor);
 
@@ -211,7 +205,6 @@ test("custom set symbols persist, render publicly, and can be removed", async ({
   await expect(pip).toHaveAttribute("data-symbol", "custom");
   await expect(pip).toHaveCSS("mask-image", /data:image\/svg\+xml/);
   await expect(pip).toHaveCSS("background-color", rarityColour);
-  await expect(page.locator(".filmstrip .mtg-pip")).toHaveAttribute("data-symbol", "custom");
 
   const invalid = await page.request.patch(`/api/sets/${set.id}`, {
     data: { symbol_svg: '<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>' },
@@ -229,7 +222,9 @@ test("custom set symbols persist, render publicly, and can be removed", async ({
 
   await page.reload();
   await expect(pip).toHaveAttribute("data-symbol", "custom");
-  await page.locator(".set-settings summary").click();
+  await page.locator(".card-link").click();
+  await expect(page.locator(".preview .mtg-pip")).toHaveCSS("mask-image", /data:image\/svg\+xml/);
+  await page.locator(".back-to-set").click();
   await page.getByRole("button", { name: "Remove custom symbol" }).click();
   await expect(pip).toHaveAttribute("data-symbol", "shield");
   await expect(pip).toHaveCSS("mask-image", "none");

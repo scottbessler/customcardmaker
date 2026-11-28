@@ -50,7 +50,7 @@ nothing about real Magic cards.
   (`2/W`), colourless hybrid (`C/W`), Phyrexian (`W/P`) and Phyrexian hybrid
   (`G/U/P`, either order). They are drawn with the Mana font (R6). A symbol beside
   text is centred on the middle of the capitals beside it, not on its line box (which
-  has room for descenders and sits low); a palette key centres its symbol in the key.
+  has room for descenders and sits low); a key in the symbol popup centres its symbol in the key.
   Both are pinned by measurement, not by a screenshot (`tests/e2e/symbols.spec.ts`).
 - **R6.** Symbols are the Mana font's, vendored under `public/vendor/`. Something
   typed in braces that the font has no symbol for is shown as typed, never as a
@@ -81,13 +81,15 @@ nothing about real Magic cards.
   not a `back` (R13). **Add card** opens **Card setup** before fields or art. Choose
   exactly one structure: Standard (one face), Split (left and right on one
   face), or Double-faced (front and back). A double-faced card chooses Standard
-  or Split for each face independently, both Standard by default. Card setup
+  or Split for each face independently, both Standard by default. Card setup then
+  offers a **template** for each face, only those that fit its structure (a split
+  face's are the layouts that draw two halves; a standard face's are the rest). Card setup
   warns before applying a change that removes a face or half. **Template and
   fields** in the editor offers templates for the selected structure and locks
   their required or excluded features. The editor
   shows a colour chip for each frame colour plus Auto. An unknown template or frame is a
   400. The gallery draws a public set with its default. (`src/card.rs`, `public/card-face.js`)
-- **R15.** Rules text starts at the top of its box. Native frames use layered
+- **R15.** Rules text starts at the top of its box and flavor text sits at the bottom of it. Native frames use layered
   texture and highlights. Legendary adds a crown, Enchantment a luminous frame,
   Artifact a double art rim. Treatments combine and follow the card type line
   independently of frame colour. Set settings choose a rarity-coloured mark
@@ -175,39 +177,49 @@ nothing about real Magic cards.
 ## 7. Behaviour
 
 - **B1.** The editor autosaves ~500 ms after the last keystroke, flushes before
-  switching cards, adding or deleting, and on page hide. The set page shows
+  leaving for another card or page, duplicating or deleting, and on page hide. The editor shows
   `Unsaved changes` → `Saving…` → `Saved`.
 - **B2.** Deleting a set deletes its cards. Deleting a card renumbers the rest.
   Both ask for confirmation first, naming what will be lost.
-- **B4.** The creator shows the set as a filmstrip, the selected card as a live
-  preview, and the form beside it (stacked on a phone). The strip, the preview
-  and the form always show the same card. Select a printed text region in the
-  preview to edit it where it is printed, including empty stats: the text becomes a
-  field in the same place, in the card's own type (a mana cost or rules text shows its
-  braces while it is edited). A region's fields open together (the name plate's name and
-  cost; the text box's rules and flavor), Tab moves between them, Enter (except in the
-  rules and flavor text) or Escape ends the edit and so does leaving the region, and
-  opening another region ends the first. Edits autosave to the face or half that owns
-  the region. No dialog is involved.
-- **B5.** The symbol palette inserts `{W}`, `{2}`, `{T}` and the rest at the
-  caret of whichever of *mana cost* or *rules text* was last focused, and says
-  which. `{T}` is not offered for a mana cost.
-- **B6.** The type line is edited as parts as well as text. Supertype and card-type
-  buttons toggle words in the line. Supplemental card types have a collapsible
-  group. Subtypes are tokens with a typeahead. Both
-  read and write the one `type_line` string, so typing it by hand and using the
-  buttons always agree, and a word the buttons do not know is kept, never dropped.
-  A subtype-only draft keeps a leading dash so adding or removing card types
-  preserves its subtypes.
-- **B8.** Subtype suggestions come from the chosen card types (creature types for a
+- **B4.** A set has two pages. `/sets/<id>` is the set: its cards in a grid (each opens its
+  editor), *Add card*, *Select* (B9) and the set's settings (name, code, default look, symbol,
+  public, delete). `/sets/<id>/cards/<card>` edits one card, and shows none of the others: a
+  live preview and the form beside it (stacked on a phone), with *Previous* and *Next*. A card
+  asked for under a set it is not in, or someone else's, is `404`. A double-faced card shows
+  both faces side by side, the one the form is on ringed. Select a printed text region in the
+  preview to edit it where it is printed, including empty stats: the text becomes a field in the
+  same place, in the card's own type (a mana cost or rules text shows its braces while it is
+  edited). The part is ringed from outside, and a field grows with its text, so the caret and
+  the text are never clipped. A region's fields open together (the name plate's name and cost;
+  the text box's rules and flavor), Tab moves between them, Enter (except in the rules and
+  flavor text) or Escape ends the edit and so does leaving the region, and opening another
+  region ends the first. Edits autosave to the face or half that owns the region. No dialog is
+  involved.
+- **B5.** In a mana cost or rules text, typing `{` opens a popup of symbols, narrowed as more
+  is typed (`{w/` offers the white hybrids); Enter, Tab or a tap puts one in and closes the
+  brace, Escape closes it. A button beside each field opens the same popup. `{T}` is not
+  offered for a mana cost. The popup floats above the page, so it works on the card too. In a
+  mana cost braces are only for what needs them: `2UU` is `{2}{U}{U}`, `{10}` and `{W/U}` are
+  typed with braces, spaces are dropped, and Backspace takes a whole symbol away.
+  (`bracedCost`, `symbolsMatching` in `public/frame.js`.)
+- **B6.** The type line is one box of pills (supertypes, card types, subtypes) and a field to
+  type the next in. What is typed is offered across all three parts, each marked with its
+  part; a pick goes to its own part, so the line is always supertypes, then card types, then
+  the dash and subtypes. A word nobody knows is a subtype. A supertype or card type typed in
+  full and followed by a space is taken at once; a pasted `Legendary Creature — Elf` is read
+  as a line. It reads and writes the one `type_line` string, and a word it does not know is
+  kept, never dropped. Typing the type line on the card itself completes the word at the caret
+  the same way.
+- **B8.** Suggestions: subtypes come from the chosen card types (creature types for a
   Creature or Kindred, artifact types for an Artifact, and so on; all of them if
-  none is chosen), names starting with what was typed first, minus those already
-  chosen. A subtype that is not listed can still be added, capitalised. Enter or
-  comma adds. **Add** commits typed text. Arrows choose, Escape closes, Backspace in the empty box removes the
-  last. A subtype may contain a space (`Time Lord`). An empty subtype box is disabled until a type or supertype is chosen. Field limits come from the server (`src/card.rs`), not the page.
-- **B7.** Duplicate copies the selected card to the end of the set.
+  none is chosen); names starting with what was typed come first, supertypes before card types
+  before subtypes, minus what the line has. Enter adds the typed word (or the suggestion
+  arrowed to), comma adds, Tab completes to the best match, arrows choose, Escape closes,
+  Backspace in the empty box removes the last pill. A subtype may contain a space
+  (`Time Lord`). Field limits come from the server (`src/card.rs`), not the page.
+- **B7.** Duplicate copies the card to the end of the set and opens the copy.
 - **B9.** *Select* puts the set in select mode: tapping a card picks it instead of
-  opening it, the editor steps aside, and a bar shows how many are picked with
+  opening it, adding waits, and a bar shows how many are picked with
   Select all, None, Move, Copy and Delete (all but the first two need at least one
   card). *Done* or Escape leaves it, forgetting what was picked.
 - **B10.** Deleting picked cards asks first, naming how many; the rest are

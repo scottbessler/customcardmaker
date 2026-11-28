@@ -4,8 +4,8 @@ import { registerUser } from "./session";
 async function openCard(page, layout = {}) {
   await registerUser(page);
   const set = await (await page.request.post("/api/sets", { data: { name: "AI tools", code: "AIT" } })).json();
-  await page.request.post(`/api/sets/${set.id}/cards`, { data: { name: "Draft", rules_text: "{T}: draw a card", ...layout } });
-  await page.goto(`/sets/${set.id}`);
+  const card = await (await page.request.post(`/api/sets/${set.id}/cards`, { data: { name: "Draft", rules_text: "{T}: draw a card", ...layout } })).json();
+  await page.goto(`/sets/${set.id}/cards/${card.id}`);
 }
 
 test("rules cleanup previews wording and only applies it when accepted", async ({ page }) => {
@@ -32,7 +32,7 @@ test("cleanup rejects a suggestion that changes a symbol after inline editing", 
   const preview = page.locator(".preview");
   await preview.getByRole("button", { name: "Edit rules text and flavor text" }).click();
   await preview.getByLabel("Rules text", { exact: true }).fill("{T}: add mana");
-  await page.locator("h1").click();
+  await page.locator(".missing").click();
   await page.getByRole("button", { name: "Suggest cleanup" }).click();
   await expect(page.locator(".ai-tool").getByRole("status")).toHaveText("The AI returned a suggestion that could not be used.");
   await expect(page.locator('textarea[name="rules_text"]')).toHaveValue("{T}: add mana");

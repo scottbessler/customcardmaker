@@ -1,18 +1,10 @@
 import { html, useLayoutEffect, useRef } from "/public/vendor/htm-preact.js";
 import { artBackground, artUrl } from "/public/art.js";
-import { abilities, chapters, costSymbols, frameOf, reminders, rulesSize, symbolKey, tokenize } from "/public/frame.js";
+import { useFieldHelp } from "/public/field-help.js";
+import { Mana } from "/public/mana.js";
+import { abilities, chapters, costSymbols, frameOf, reminders, rulesSize, tokenize } from "/public/frame.js";
 import { parseTypeLine } from "/public/types.js";
 import { resolveTemplate } from "/public/templates.js";
-
-/**
- * One symbol, drawn by the Mana font. Something the font has no glyph for is
- * shown as typed, braces and all, so a typo is visible rather than a blank disc.
- */
-export function Mana({ symbol }) {
-  const key = symbolKey(symbol);
-  if (!key) return html`<span class="mana-unknown">{${symbol}}</span>`;
-  return html`<i class=${`mana ms ms-cost ms-shadow ms-${key}`} data-symbol=${symbol} role="img" aria-label=${symbol}></i>`;
-}
 
 /** One line of rules text: symbols drawn, reminder text in italics. */
 const tokens = (text) =>
@@ -76,6 +68,8 @@ function Rules({ card, as }) {
  */
 function Inline({ edit, name, multiline = false, placeholder }) {
   const ref = useRef(null);
+  // A cost, rules or type line gets its symbols or completions, in a popup over the card.
+  const { bind, popup } = useFieldHelp(name);
   const first = edit.keys[0] === name;
   // Opening a part puts the caret at the end of its first field.
   useLayoutEffect(() => {
@@ -84,6 +78,13 @@ function Inline({ edit, name, multiline = false, placeholder }) {
     el.focus();
     el.setSelectionRange(el.value.length, el.value.length);
   }, []);
+  // A text area is as tall as what is in it.
+  useLayoutEffect(() => {
+    if (!multiline) return;
+    const el = ref.current;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  });
   const props = {
     ref,
     class: `card-inline card-inline-${name}`,
@@ -91,17 +92,27 @@ function Inline({ edit, name, multiline = false, placeholder }) {
     maxLength: edit.max(name),
     placeholder,
     "aria-label": edit.label(name),
-    onInput: (event) => edit.change(name, event.currentTarget.value),
+    onInput: (event) => {
+      bind.onInput?.(event);
+      edit.change(name, event.currentTarget.value);
+    },
     onKeyDown: (event) => {
+      if (bind.onKeyDown?.(event)) return;
       if (event.key === "Escape" || (event.key === "Enter" && !multiline)) {
         event.preventDefault();
         event.stopPropagation();
         edit.close();
       }
     },
+    onFocus: bind.onFocus,
+    onBlur: bind.onBlur,
+    onClick: bind.onClick,
+    onKeyUp: bind.onKeyUp,
   };
-  if (!multiline) return html`<input autocomplete="off" ...${props} />`;
-  return html`<textarea rows=${Math.max(2, String(props.value).split("\n").length + 1)} ...${props}></textarea>`;
+  const field = multiline
+    ? html`<textarea rows="1" ...${props}></textarea>`
+    : html`<input autocomplete="off" ...${props} />`;
+  return html`${field}${popup}`;
 }
 
 /** The printed text of a field, or its input while its part is being edited. */

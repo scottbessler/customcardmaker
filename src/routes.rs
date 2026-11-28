@@ -72,9 +72,31 @@ pub async fn set_page(
         .get(user.id, id)
         .await?
         .ok_or_else(|| AppError::not_found("There is no such set."))?;
-    Ok(Html(render::set_page(
+    Ok(Html(render::set_page(id, &detail.set.name, &user.display_name)).into_response())
+}
+
+pub async fn card_page(
+    State(s): State<AppState>,
+    user: MaybeUser,
+    Path((id, card_id)): Path<(Uuid, Uuid)>,
+) -> Result<Response, AppError> {
+    let Some(user) = account(&s, user).await? else {
+        return Ok(Redirect::to("/").into_response());
+    };
+    let detail = s
+        .sets
+        .get(user.id, id)
+        .await?
+        .ok_or_else(|| AppError::not_found("There is no such set."))?;
+    let card = detail
+        .cards
+        .iter()
+        .find(|card| card.id == card_id)
+        .ok_or_else(|| AppError::not_found("There is no such card."))?;
+    Ok(Html(render::card_page(
         id,
-        &detail.set.name,
+        card.id,
+        card.card.get("name"),
         &user.display_name,
         s.openrouter.is_some(),
     ))

@@ -120,6 +120,7 @@ pub fn router(s: AppState) -> Router {
         .route("/api/gallery", get(routes::gallery_list))
         .route("/api/gallery/{id}", get(routes::gallery_set))
         .route("/sets/{id}", get(routes::set_page))
+        .route("/sets/{id}/cards/{card_id}", get(routes::card_page))
         .route("/healthcheck", get(routes::healthcheck))
         .route("/auth/register/begin", post(auth::register_begin))
         .route("/auth/register/finish", post(auth::register_finish))

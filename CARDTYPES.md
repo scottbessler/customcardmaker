@@ -28,9 +28,9 @@ required field is present, and the editor shows what is missing.
 | Kind | Holds | Editor |
 | --- | --- | --- |
 | `line` | one line of text | text input |
-| `cost` | braced mana symbols, `{2}{U}` | input + symbol palette |
+| `cost` | braced mana symbols, `{2}{U}` | input + symbol popup |
 | `typeline` | the type line | input + type builder |
-| `text` | paragraphs, symbols allowed | textarea + symbol palette |
+| `text` | paragraphs, symbols allowed | textarea + symbol popup |
 | `stat` | a short value: `2/3`, `4`, `X` | input |
 
 Defined once, in `src/cardtype.rs`:
