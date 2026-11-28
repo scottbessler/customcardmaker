@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
-import { typeLine, expectEditor } from "./cards";
+import { openField, typeLine, expectEditor, fillField, fillStat } from "./cards";
 
 async function newCard(page) {
   await registerUser(page, "typer");
@@ -19,9 +19,9 @@ test("the features a card has say which fields it has and which it must have", a
   await newCard(page);
   const missing = page.locator(".missing");
   // A new card has a mana cost: a name and a type line are what it needs.
-  await expect(page.locator('input[name="mana_cost"]')).toBeVisible();
+  await expect(page.locator(".preview .mtg-cost .card-edit-target")).toBeVisible();
   await expect(missing).toHaveText("To finish this card: name, type line.");
-  await expect(page.locator('input[name="power_toughness"]')).toHaveCount(0);
+  await expect(page.locator('.preview input[name="power"]')).toHaveCount(0);
   await page.fill('input[name="name"]', "Bolt");
   await typeLine(page, "Instant");
   await expect(missing).toHaveText("Every required field is filled in.");
@@ -32,7 +32,7 @@ test("the features a card has say which fields it has and which it must have", a
   await page.click(".apply-template");
   await expect(missing).toHaveText("To finish this card: power / toughness.");
   await expect(page.locator('input[name="name"]')).toHaveValue("Bolt");
-  await page.fill('input[name="power_toughness"]', "2/2");
+  await fillStat(page, "2/2");
   await expect(missing).toHaveText("Every required field is filled in.");
 
   // Features combine: a creature planeswalker needs both stats.
@@ -46,14 +46,14 @@ test("the features a card has say which fields it has and which it must have", a
   await page.click(".edit-template");
   await feature(page, "power_toughness").uncheck();
   await page.click(".apply-template");
-  await expect(page.locator('input[name="power_toughness"]')).toHaveCount(0);
-  await page.fill('textarea[name="rules_text"]', "+1: Draw a card");
-  await page.fill('input[name="mana_cost"]', "{2}{R}");
+  await expect(page.locator('.preview input[name="power"]')).toHaveCount(0);
+  await fillField(page, "rules_text", "+1: Draw a card");
+  await fillField(page, "mana_cost", "{2}{R}");
   await page.click(".edit-template");
   await feature(page, "cost").uncheck();
   await page.click(".apply-template");
   await expect(page.locator('input[name="mana_cost"]')).toHaveCount(0);
-  await expect(page.locator('textarea[name="rules_text"]')).toHaveValue("+1: Draw a card");
+  await expect(await openField(page, "rules_text")).toHaveValue("+1: Draw a card");
   await expect(page.locator(".save-state")).toHaveText(/Saved/);
 
   // It is saved with those features, and the fields come back as they allow.

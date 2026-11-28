@@ -1,19 +1,23 @@
-import { html, useLayoutEffect, useRef } from "/public/vendor/htm-preact.js";
+import { html, useLayoutEffect, useRef, useState } from "/public/vendor/htm-preact.js";
 import { artBackground, artUrl } from "/public/art.js";
-import { useFieldHelp } from "/public/field-help.js";
+import { TextToolbar, useFieldHelp } from "/public/field-help.js";
 import { Mana } from "/public/mana.js";
-import { abilities, chapters, costSymbols, frameOf, reminders, rulesSize, tokenize } from "/public/frame.js";
-import { parseTypeLine } from "/public/types.js";
+import { abilities, chapters, costSymbols, formatted, frameOf, reminders, rulesSize, tokenize } from "/public/frame.js";
+import { SEPARATOR_PATTERN, parseTypeLine } from "/public/types.js";
 import { resolveTemplate } from "/public/templates.js";
 
-/** One line of rules text: symbols drawn, reminder text in italics. */
+/** One line of rules text: symbols drawn, reminder text in italics, `[b]`/`[i]`/`[u]` as asked. */
 const tokens = (text) =>
   tokenize(text).map((t) => (t.symbol ? html`<${Mana} symbol=${t.symbol} />` : t.text));
 
+const styled = (segment, children) =>
+  (segment.b || segment.i || segment.u
+    ? html`<span class=${`${segment.b ? "fmt-b " : ""}${segment.i ? "fmt-i " : ""}${segment.u ? "fmt-u" : ""}`}>${children}</span>`
+    : children);
+
 function Line({ text }) {
-  return html`<p>${reminders(text).map((part) =>
-    part.reminder ? html`<i class="reminder">${tokens(part.text)}</i>` : tokens(part.text),
-  )}</p>`;
+  return html`<p>${formatted(text).map((segment) => styled(segment, reminders(segment.text).map((part) =>
+    part.reminder ? html`<i class="reminder">${tokens(part.text)}</i>` : tokens(part.text))))}</p>`;
 }
 
 /** A planeswalker's abilities: a loyalty cost beside each line. */
@@ -62,80 +66,129 @@ function Rules({ card, as }) {
 }
 
 /**
- * One field being edited in place: a real input (or textarea) rendered inside the element that
- * shows the printed text, so it takes the card's own type and sits exactly where the text is.
- * `edit` says which fields the part has, their values and labels, and how to change or close.
+ * One field edited where it is printed: a real input (or textarea) rendered inside the element
+ * that shows the text, so it takes the card's own type and sits exactly where the text is. `edit`
+ * says what the part has and how to change it. A field that is always an input (`group` unset)
+ * puts the form on its face when it takes the caret; one that swaps in for rendered text (`group`:
+ * a cost, the text box) takes the caret as it appears and gives it up with `edit.close`.
+ * `value`/`onValue` stand in when what is shown is a piece of the field (half a type line).
  */
-function Inline({ edit, name, multiline = false, placeholder }) {
+function Inline({ edit, name, field = name, multiline = false, placeholder, group, autofocus = false, onCaret, expose, value, onValue, label, help = name, line }) {
   const ref = useRef(null);
   // A cost, rules or type line gets its symbols or completions, in a popup over the card.
-  const { bind, popup } = useFieldHelp(name);
-  const first = edit.keys[0] === name;
-  // Opening a part puts the caret at the end of its first field.
+  const { bind, popup, openAt } = useFieldHelp(help, line);
+  expose?.(openAt);
+  const swapped = Boolean(group);
   useLayoutEffect(() => {
-    if (!first) return;
-    const el = ref.current;
-    el.focus();
-    el.setSelectionRange(el.value.length, el.value.length);
+    if (!autofocus) return;
+    ref.current.focus();
+    ref.current.setSelectionRange(ref.current.value.length, ref.current.value.length);
   }, []);
   // A text area is as tall as what is in it.
   useLayoutEffect(() => {
     if (!multiline) return;
-    const el = ref.current;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
+    ref.current.style.height = "auto";
+    ref.current.style.height = `${ref.current.scrollHeight}px`;
   });
+  const done = () => (swapped ? edit.close(group) : ref.current.blur());
   const props = {
     ref,
     class: `card-inline card-inline-${name}`,
-    value: edit.value(name),
-    maxLength: edit.max(name),
+    name,
+    spellcheck: false,
+    value: value ?? edit.value(field),
+    maxLength: edit.max(field),
     placeholder,
-    "aria-label": edit.label(name),
+    "aria-label": label ?? edit.label(field),
     onInput: (event) => {
       bind.onInput?.(event);
-      edit.change(name, event.currentTarget.value);
+      (onValue ?? ((text) => edit.change(field, text)))(event.currentTarget.value);
     },
     onKeyDown: (event) => {
       if (bind.onKeyDown?.(event)) return;
       if (event.key === "Escape" || (event.key === "Enter" && !multiline)) {
         event.preventDefault();
         event.stopPropagation();
-        edit.close();
+        done();
       }
     },
-    onFocus: bind.onFocus,
+    onFocus: (event) => { bind.onFocus?.(event); edit.touch(); onCaret?.(event.currentTarget); },
     onBlur: bind.onBlur,
     onClick: bind.onClick,
     onKeyUp: bind.onKeyUp,
   };
-  const field = multiline
+  const control = multiline
     ? html`<textarea rows="1" ...${props}></textarea>`
     : html`<input autocomplete="off" ...${props} />`;
-  return html`${field}${popup}`;
+  return html`${control}${popup}`;
 }
 
-/** The printed text of a field, or its input while its part is being edited. */
-function Slot({ edit, name, multiline, placeholder, children }) {
-  if (!edit?.active || !edit.keys.includes(name)) return children;
-  return html`<${Inline} edit=${edit} name=${name} multiline=${multiline} placeholder=${placeholder} />`;
+/** The part of a type line before its dash and after it, as the two fields they are on the card. */
+const splitType = (line) => {
+  const dash = SEPARATOR_PATTERN.exec(line);
+  return dash ? { main: line.slice(0, dash.index).trimEnd(), sub: line.slice(dash.index + dash[0].length).trimStart() } : { main: line, sub: "" };
+};
+const joinType = ({ main, sub }) => (sub ? `${main} — ${sub}` : main);
+
+/**
+ * The type line as two fields, card types and subtypes either side of a dash, each completing
+ * its own kind of word. What was typed in each is kept as typed (a space after `Legendary` is
+ * there for the next word) and only replaced when the line is changed from elsewhere.
+ */
+function TypeInputs({ edit }) {
+  const line = edit.value("type_line");
+  const typed = useRef(splitType(line));
+  if (joinType(typed.current) !== line) typed.current = splitType(line);
+  const change = (next) => { typed.current = next; edit.change("type_line", joinType(next)); };
+  return html`<${Inline} edit=${edit} name="type_main" field="type_line" help="type_main" line=${line} label="Card type"
+      placeholder="Card type" value=${typed.current.main} onValue=${(main) => change({ ...typed.current, main })} />
+    <b class="type-dash" aria-hidden="true">—</b>
+    <${Inline} edit=${edit} name="type_sub" field="type_line" help="type_sub" line=${line} label="Subtype"
+      placeholder="Subtype" value=${typed.current.sub} onValue=${(sub) => change({ ...typed.current, sub })} />`;
 }
 
-/** What a part needs to be edited in place: a click target while it is not, its inputs while it is. */
-const editable = (edit) => ({
-  class: edit?.active ? " is-editing" : "",
-  // Leaving the part (not just moving between its own fields) ends the edit. (Attached as
-  // `onfocusout`: this Preact only maps names that are native properties, and `focusout` is not one.)
-  onFocusOut: edit?.active ? (event) => {
-    // Opening a part swaps out the button that was clicked, which loses focus on its way out;
-    // that is not leaving.
+/** Power and toughness as the two fields they are, either side of a slash; loyalty and defense are one. */
+function StatInputs({ edit, field }) {
+  if (field !== "power_toughness") return html`<${Inline} edit=${edit} name=${field} placeholder="—" />`;
+  const [power = "", ...rest] = edit.value(field).split("/");
+  const toughness = rest.join("/");
+  const change = (p, t) => edit.change(field, p || t ? `${p}/${t}` : "");
+  return html`<${Inline} edit=${edit} name="power" field=${field} label="Power" placeholder="?" value=${power} onValue=${(p) => change(p, toughness)} />
+    <b class="stat-slash" aria-hidden="true">/</b>
+    <${Inline} edit=${edit} name="toughness" field=${field} label="Toughness" placeholder="?" value=${toughness} onValue=${(t) => change(power, t)} />`;
+}
+
+/**
+ * The text of a field that swaps for an input: its rendered self with a button over it while it is
+ * not being edited, and the input (with whatever help it has) while it is. Leaving the input and
+ * its popups ends it. (`onfocusout`: this Preact only maps names that are native properties, and
+ * `focusout` is not one.)
+ */
+function Swap({ edit, group, children, edited }) {
+  if (!edit) return children;
+  if (!edit.active(group)) {
+    return html`${children}<button type="button" class="card-edit-target" aria-label=${edit.title(group)} title=${edit.title(group)}
+      onClick=${() => edit.open(group)} onFocus=${() => edit.open(group)}></button>`;
+  }
+  return html`<span class="swap-live" onfocusout=${(event) => {
+    // Opening swaps out the button that was clicked, which loses focus on its way out; that is not leaving.
     if (event.target.classList.contains("card-edit-target")) return;
-    if (!event.currentTarget.contains(event.relatedTarget)) edit.close();
-  } : undefined,
-});
-const target = (edit) => (edit && !edit.active
-  ? html`<button type="button" class="card-edit-target" aria-label=${edit.title} title=${edit.title} onClick=${edit.open}></button>`
-  : null);
+    if (!event.currentTarget.contains(event.relatedTarget)) edit.close(group);
+  }}>${edited}</span>`;
+}
+
+/**
+ * The rules and flavor text being edited, and the one bar of tools over whichever has the caret.
+ * Symbols are for the rules only.
+ */
+function TextEditing({ edit, rules, flavor }) {
+  const [caret, setCaret] = useState(null);
+  const symbols = useRef(null);
+  return html`${rules ? html`<${Inline} edit=${edit} name="rules_text" multiline group="text" autofocus placeholder="Rules text"
+      onCaret=${setCaret} expose=${(openAt) => { symbols.current = openAt; }} />` : null}
+    ${flavor ? html`<${Inline} edit=${edit} name="flavor_text" multiline group="text" autofocus=${!rules} placeholder="Flavor text" onCaret=${setCaret} />` : null}
+    <${TextToolbar} el=${caret} rules=${caret?.name === "rules_text"} onSymbols=${(el) => symbols.current?.(el)} />`;
+}
 
 /**
  * One element of a template's body, drawn with this face's fields — or the second half's,
@@ -149,39 +202,48 @@ function Part({ part, card, turned, marker, symbol, symbolMask, editPart }) {
     return html`<div class=${`mtg-art${source.art ? " has-art" : ""}${source.art && source.art_zoom > 100 ? " art-zoomed" : ""}`} style=${`${style}${source.art ? `;${artBackground(source)}` : ""}`}></div>`;
   }
   const edit = editPart?.(source, part.fields.map(({ name }) => name), part.face === "half");
-  const { class: editing, onFocusOut } = editable(edit);
-  const control = target(edit);
   if (part.tag === "plate" && part.role === "name") {
-    return html`<header class=${`mtg-name${editing}`} data-part-face=${part.face ?? undefined} style=${style} onfocusout=${onFocusOut}>
+    return html`<header class="mtg-name" data-part-face=${part.face ?? undefined} style=${style}>
       ${marker && part.face !== "half" ? html`<i class=${`mtg-dfc ${turned ? "dfc-back" : "dfc-front"}`} aria-hidden="true"></i>` : null}
-      <span class="mtg-title"><${Slot} edit=${edit} name="name" placeholder="Name">${source.name || html`<em>Untitled</em>`}<//></span>
-      ${field("mana_cost") ? html`<span class="mtg-cost"><${Slot} edit=${edit} name="mana_cost" placeholder="{2}{U}">${costSymbols(source.mana_cost).map((s) => html`<${Mana} symbol=${s} />`)}<//></span>` : null}
-      ${control}
+      <span class="mtg-title">${edit && field("name") ? html`<${Inline} edit=${edit} name="name" placeholder="Name" />` : source.name || html`<em>Untitled</em>`}</span>
+      ${field("mana_cost") ? html`<span class=${`mtg-cost${edit?.active("cost") ? " is-editing" : ""}`}><${Swap} edit=${edit} group="cost"
+        edited=${html`<${Inline} edit=${edit} name="mana_cost" group="cost" autofocus placeholder="{2}{U}" />`}>${costSymbols(source.mana_cost).map((s) => html`<${Mana} symbol=${s} />`)}<//></span>` : null}
     </header>`;
   }
-  if (part.tag === "plate") return html`<div class=${`mtg-type${editing}`} data-part-face=${part.face ?? undefined} style=${style} onfocusout=${onFocusOut}><span><${Slot} edit=${edit} name="type_line" placeholder="Type line">${source.type_line}<//></span><i class="mtg-pip" data-symbol=${symbolMask ? "custom" : symbol} style=${symbolMask} aria-hidden="true"></i>${control}</div>`;
+  if (part.tag === "plate") {
+    return html`<div class="mtg-type" data-part-face=${part.face ?? undefined} style=${style}>
+      ${edit && field("type_line") ? html`<span class="type-fields"><${TypeInputs} edit=${edit} /></span>` : html`<span>${source.type_line}</span>`}
+      <i class="mtg-pip" data-symbol=${symbolMask ? "custom" : symbol} style=${symbolMask} aria-hidden="true"></i>
+      ${edit ? html`<select class="card-rarity" name="rarity" aria-label="Rarity" value=${source.rarity} onChange=${(event) => edit.setRarity(event.currentTarget.value)}>
+        ${["common", "uncommon", "rare", "mythic"].map((rarity) => html`<option value=${rarity} selected=${rarity === source.rarity}>${rarity}</option>`)}
+      </select>` : null}
+    </div>`;
+  }
   if (part.tag === "box") {
     const rules = field("rules_text");
     const flavor = field("flavor_text");
     const lines = flavor && source.flavor_text ? source.flavor_text.split("\n") : [];
-    return html`<div class=${`mtg-box${editing}`} data-part-face=${part.face ?? undefined} style=${style} onfocusout=${onFocusOut}>
-      <div class="mtg-rules" style=${`--rules-size:${rulesSize(source)}cqw`}>
-        ${rules ? html`<${Slot} edit=${edit} name="rules_text" multiline placeholder="Rules text"><${Rules} card=${source} as=${rules.as} /><//>` : null}
-        ${edit?.active && flavor
-          ? html`<${Inline} edit=${edit} name="flavor_text" multiline placeholder="Flavor text" />`
-          : lines.length ? html`<div class="mtg-flavor">${lines.map((text) => html`<p>${text}</p>`)}</div>` : null}
-      </div>
-      ${control}
+    const active = edit?.active("text");
+    return html`<div class=${`mtg-box${active ? " is-editing" : ""}`} data-part-face=${part.face ?? undefined} style=${style}>
+      <${Swap} edit=${edit} group="text" edited=${html`<div class="mtg-rules" style=${`--rules-size:${rulesSize(source)}cqw`}>
+        <${TextEditing} edit=${edit} rules=${rules} flavor=${flavor} />
+      </div>`}>
+        <div class="mtg-rules" style=${`--rules-size:${rulesSize(source)}cqw`}>
+          ${rules ? html`<${Rules} card=${source} as=${rules.as} />` : null}
+          ${lines.length ? html`<div class="mtg-flavor">${lines.map((text) => html`<${Line} text=${text} />`)}</div>` : null}
+        </div>
+      <//>
     </div>`;
   }
-  // A stat: the first of its fields the card has a value for. Its input stands in for it, and
-  // an empty stat is shown only so there is something to click.
-  const stat = part.fields.find((f) => source[f.name]);
-  if (!stat && !control && !edit?.active) return null;
-  const named = stat ?? part.fields.find((f) => edit?.keys.includes(f.name));
-  const loyalty = named ? named.name === "loyalty" : field("loyalty");
-  return html`<div class=${`mtg-pt${loyalty ? " mtg-loyalty" : ""}${stat ? "" : " card-stat-empty"}${editing}`} style=${style} onfocusout=${onFocusOut}>
-    <${Slot} edit=${edit} name=${named?.name} placeholder="—">${stat ? source[stat.name] : html`<span aria-hidden="true">—</span>`}<//>${control}
+  // A stat: the first of its fields the card has. On an editable card it is always its inputs, and
+  // so is there to be filled in; printed, only if there is a value.
+  const stat = part.fields.find((f) => f.name !== "type_line" && (edit ? edit.keys.includes(f.name) : source[f.name]));
+  const filled = part.fields.find((f) => source[f.name]);
+  const shown = edit ? stat : filled;
+  if (!shown) return null;
+  const loyalty = shown.name === "loyalty";
+  return html`<div class=${`mtg-pt${loyalty ? " mtg-loyalty" : ""}`} style=${style}>
+    ${edit ? html`<${StatInputs} edit=${edit} field=${shown.name} />` : source[shown.name]}
   </div>`;
 }
 
@@ -226,11 +288,11 @@ export function CardFace({ card: whole, flipped = false, template = "modern", co
       ${layout.body.map((part) => html`<${Part} part=${part} card=${card} turned=${turned} marker=${marker} symbol=${symbol} symbolMask=${symbolMask} editPart=${editPart} />`)}
       ${(() => {
         const edit = editPart?.(card, ["artist"], false);
-        const { class: editing, onFocusOut } = editable(edit);
-        return html`<footer class=${`mtg-foot${editing}`} onfocusout=${onFocusOut}>
+        return html`<footer class="mtg-foot">
           <span>${collector}${collector && code ? " • " : ""}${code}</span>
-          <span><${Slot} edit=${edit} name="artist" placeholder="Artist">${card.artist ? `Illus. ${card.artist}` : ""}<//></span>
-          ${target(edit)}
+          <span class="mtg-artist">${edit
+            ? html`<i class="illus">Illus.</i><${Inline} edit=${edit} name="artist" placeholder="Artist" />`
+            : card.artist ? `Illus. ${card.artist}` : ""}</span>
         </footer>`;
       })()}
     </div>

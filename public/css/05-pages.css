@@ -187,7 +187,8 @@
 .symbol-popup{width:max-content;max-width:min(21rem,calc(100vw - 16px))}
 .symbol-list{display:flex;flex-wrap:wrap;gap:var(--space-4)}
 .symbol-key{display:grid;place-items:center;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;background:var(--ink-800);border:1px solid var(--line-2)}
-.symbol-key .mana{font-size:var(--text-action)}
+/* A popup opened from the card sits inside it in the DOM, so say again what a symbol in a key is. */
+.symbol-popup .symbol-key .mana{font-size:var(--text-action);margin:0;position:static;top:auto}
 .symbol-key.active,.symbol-key:hover{border-color:var(--gold-hi);background:var(--ink-600)}
 .has-action{position:relative}
 .symbols-button{position:absolute;top:0;right:0;min-height:0;padding:.1rem .6rem;border-radius:var(--radius-chip);background:var(--ink-800);color:var(--text-muted);border:1px solid var(--line-2);font-size:var(--text-small);font-weight:600;letter-spacing:.08em}
@@ -254,14 +255,10 @@
 }
 
 /* Preview-only hit areas sit on top of the printed part, including over scan art. */
-.preview :is(.mtg-name,.mtg-type,.mtg-box,.mtg-pt,.mtg-foot):has(>.card-edit-target){z-index:4}
+.preview :is(.mtg-name,.mtg-type,.mtg-box,.mtg-pt,.mtg-foot){z-index:4}
 .card-edit-target{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;background:transparent;border-radius:inherit;cursor:text}
 .card-edit-target:hover,.card-edit-target:focus-visible{outline:2px solid var(--gold-hi);outline-offset:-2px}
-.preview .mtg-pt:is(.is-editing,:has(>.card-edit-target)){z-index:6}
-.card-stat-empty{opacity:0}
-.card-stat-empty:hover,.card-stat-empty:focus-within{opacity:1}
-@media(hover:none){.card-stat-empty{opacity:1}}
-.is-editing .card-edit-target{display:none}
+.preview .mtg-pt{z-index:6}
 
 .ai-tool,.ai-review{display:grid;gap:var(--space-8)}
 .ai-tool>button{justify-self:start}
@@ -272,3 +269,21 @@
 .ai-compare figure{margin:0;min-width:0}
 .ai-compare img{display:block;width:100%;height:8rem;object-fit:contain}
 .ai-actions{display:flex;flex-wrap:wrap;gap:var(--space-8)}
+
+.on-card-hint{margin:0}
+/* The bar over rules and flavor, the reminder-text list, and the tabs of the symbol grid. */
+.text-toolbar{padding:var(--space-4)}
+.text-tools{display:flex;gap:var(--space-4)}
+.text-tool{min-height:34px;min-width:34px;padding:0 .55rem;background:var(--ink-800);color:var(--text);border:1px solid var(--line-2);font-size:var(--text-small);font-weight:600}
+.text-tool:hover{border-color:var(--gold-hi)}
+.tool-b{font-weight:800}
+.tool-i{font-style:italic}
+.tool-u{text-decoration:underline}
+.reminder-popup{width:min(22rem,calc(100vw - 16px))}
+.reminder-filter{width:100%;margin-bottom:var(--space-4)}
+.reminder-list{margin:0;padding:0;list-style:none;max-height:14rem;overflow:auto}
+.reminder-option{padding:.5rem .7rem;border-radius:var(--space-8);cursor:pointer}
+.reminder-option:hover{background:var(--ink-600);color:var(--gold-hi)}
+.symbol-tabs{display:flex;flex-wrap:wrap;gap:var(--space-4);margin-bottom:var(--space-4)}
+.symbol-tab{min-height:30px;padding:0 .7rem;background:var(--ink-800);color:var(--text-muted);border:1px solid var(--line-2);font-size:var(--text-small)}
+.symbol-tab.active{background:var(--gold);color:var(--ink-on-gold);border-color:var(--gold)}

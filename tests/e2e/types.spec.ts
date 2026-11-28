@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
-import { expectEditor, typeLine, typePills } from "./cards";
+import { expectEditor, typeLine } from "./cards";
 
 async function newCard(page) {
   await registerUser(page);
@@ -13,118 +13,102 @@ async function newCard(page) {
   await expectEditor(page);
 }
 
-const entry = (page) => page.locator('input[name="type-entry"]');
-const options = (page) => page.locator(".type-popup .type-option");
-const printed = (page) => page.locator(".preview .mtg-type span");
+const main = (page) => page.locator('.preview input[name="type_main"]');
+const sub = (page) => page.locator('.preview input[name="type_sub"]');
+const options = (page) => page.locator(".type-popup:popover-open .type-option");
 
-test("one box takes supertypes, types and subtypes, and files each where it goes", async ({ page }) => {
+test("the type line is two fields on the card, card types and subtypes either side of a dash", async ({ page }) => {
   await newCard(page);
-  // Typed out of order: the line is always supertypes, card types, then subtypes.
-  await entry(page).fill("elf");
-  await entry(page).press("Enter");
-  await entry(page).fill("creature");
-  await entry(page).press("Enter");
-  await entry(page).fill("legendary");
-  await entry(page).press("Enter");
-  await expect(typePills(page)).toHaveText(["Legendary×", "Creature×", "Elf×"]);
-  await expect(printed(page)).toHaveText("Legendary Creature — Elf");
-  await expect(page.locator(".pill-supertype")).toHaveText("Legendary×");
-  await expect(page.locator(".pill-type")).toHaveText("Creature×");
-  await expect(page.locator(".pill-subtype")).toHaveText("Elf×");
-});
-
-test("suggestions come from all three parts and a pick goes to its own", async ({ page }) => {
-  await newCard(page);
-  await entry(page).fill("leg");
-  await expect(options(page).first()).toContainText("Legendary");
-  await expect(options(page).first()).toContainText("supertype");
-  await options(page).first().click();
-  await entry(page).fill("art");
-  await expect(options(page).first()).toContainText("Artifact");
-  await expect(options(page).first()).toContainText("type");
-  await options(page).first().click();
-  await entry(page).fill("equ");
-  await expect(options(page).first()).toContainText("Equipment");
-  await expect(options(page).first()).toContainText("subtype");
-  await options(page).first().click();
-  await expect(printed(page)).toHaveText("Legendary Artifact — Equipment");
+  await expect(main(page)).toHaveAttribute("placeholder", "Card type");
+  await expect(sub(page)).toHaveAttribute("placeholder", "Subtype");
+  await typeLine(page, "Legendary Artifact — Equipment");
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/frame-artifact/);
-});
-
-test("subtypes offered follow the chosen type, and skip what is already there", async ({ page }) => {
-  await newCard(page);
-  await entry(page).fill("artifact ");
-  await expect(typePills(page)).toHaveText(["Artifact×"]);
-  await entry(page).fill("elf");
-  await expect(options(page), "an artifact has no Elf to offer").toHaveCount(0);
-  await page.locator(".pill-remove").click();
-  await entry(page).fill("creature ");
-  await entry(page).fill("angel");
-  await entry(page).press("Enter");
-  await entry(page).fill("angel");
-  await expect(options(page), "Angel is already chosen").toHaveCount(0);
-});
-
-test("arrows choose, Enter takes the typed word otherwise, Tab completes the best match", async ({ page }) => {
-  await newCard(page);
-  await entry(page).fill("creature ");
-  await entry(page).fill("el");
-  await entry(page).press("ArrowDown");
-  await expect(options(page).first()).toHaveAttribute("aria-selected", "true");
-  const active = await entry(page).getAttribute("aria-activedescendant");
-  expect(active).toBe(await options(page).first().getAttribute("id"));
-  await entry(page).press("Escape");
-  await expect(options(page)).toHaveCount(0);
-
-  await entry(page).fill("zorbfoo");
-  await entry(page).press("Enter");
-  await expect(typePills(page).last()).toHaveText("Zorbfoo×");
-  await entry(page).fill("dru");
-  await entry(page).press("Tab");
-  await expect(typePills(page).last()).toHaveText("Druid×");
-});
-
-test("a subtype with a space in it stays one pill, and a pasted line is read as a line", async ({ page }) => {
-  await newCard(page);
-  await typeLine(page, "Creature — Time Lord Wizard");
-  await expect(typePills(page)).toHaveText(["Creature×", "Time Lord×", "Wizard×"]);
-  await typePills(page).nth(1).getByRole("button").click();
-  await expect(printed(page)).toHaveText("Creature — Wizard");
-});
-
-test("Backspace in the empty box removes the last pill", async ({ page }) => {
-  await newCard(page);
-  await typeLine(page, "Legendary Creature — Elf Druid");
-  await entry(page).focus();
-  await entry(page).press("Backspace");
-  await expect(printed(page)).toHaveText("Legendary Creature — Elf");
-  await entry(page).press("Backspace");
-  await entry(page).press("Backspace");
-  await expect(printed(page)).toHaveText("Legendary");
-});
-
-test("the type box is a labelled combobox, and the line survives a reload", async ({ page }) => {
-  await newCard(page);
-  await expect(entry(page)).toHaveAttribute("role", "combobox");
-  await expect(page.getByRole("combobox", { name: "Type line" })).toBeVisible();
-  await typeLine(page, "Basic Land — Forest");
-  await expect(page.locator(".preview .mtg-card")).toHaveClass(/frame-land/);
+  await expect(page.locator(".preview .mtg-card")).toHaveClass(/treatment-legendary/);
   await expect(page.locator(".save-state")).toHaveText("Saved");
   await page.reload();
-  await expect(typePills(page)).toHaveText(["Basic×", "Land×", "Forest×"]);
+  await expect(main(page)).toHaveValue("Legendary Artifact");
+  await expect(sub(page)).toHaveValue("Equipment");
+  // With no subtype the line has no dash.
+  await sub(page).fill("");
+  await expect(page.locator(".save-state")).toHaveText("Saved");
+  await page.reload();
+  await expect(main(page)).toHaveValue("Legendary Artifact");
+  await expect(sub(page)).toHaveValue("");
 });
 
-test("typing the type line on the card itself offers completions too", async ({ page }) => {
+test("each field offers its own kind of word, with the kind named", async ({ page }) => {
   await newCard(page);
-  const preview = page.locator(".preview");
-  await preview.getByRole("button", { name: "Edit type line" }).click();
-  const field = preview.getByLabel("Type line", { exact: true });
-  await field.pressSequentially("Creature El");
+  await main(page).pressSequentially("leg");
+  await expect(options(page).first()).toContainText("Legendary");
+  await expect(options(page).first()).toContainText("supertype");
+  await main(page).press("Enter");
+  await expect(main(page)).toHaveValue("Legendary ");
+  await main(page).pressSequentially("cre");
+  await expect(options(page).first()).toContainText("Creature");
+  await expect(options(page).first()).toContainText("type");
+  await options(page).first().click();
+  await expect(main(page)).toHaveValue("Legendary Creature ");
+  await expect(main(page), "picking keeps the caret in the field").toBeFocused();
+
+  // The card type field never offers a subtype, and the subtype field never a card type.
+  await main(page).pressSequentially("elf");
+  await expect(options(page)).toHaveCount(0);
+  await main(page).fill("Legendary Creature");
+  await sub(page).pressSequentially("cre");
+  await expect(options(page)).toHaveCount(0);
+  await sub(page).fill("");
+  await sub(page).pressSequentially("elf");
+  await expect(options(page).first()).toContainText("Elf");
   await expect(options(page).first()).toContainText("subtype");
-  const first = (await options(page).first().textContent())!;
-  await field.press("Enter");
-  // Choosing a subtype with no dash yet adds it.
-  await expect(field).toHaveValue(new RegExp(`^Creature — ${first.replace(/subtype$/, "")}`));
-  await page.keyboard.press("Escape");
-  await expect(typePills(page).first()).toHaveText("Creature×");
+});
+
+test("subtypes offered follow the chosen type", async ({ page }) => {
+  await newCard(page);
+  await main(page).fill("Artifact");
+  await sub(page).pressSequentially("equ");
+  await expect(options(page).first()).toHaveText(/Equipment/);
+  await sub(page).fill("");
+  await sub(page).pressSequentially("elf");
+  await expect(options(page), "an artifact has no Elf to offer").toHaveCount(0);
+  await main(page).fill("Creature");
+  await sub(page).fill("");
+  await sub(page).pressSequentially("an");
+  const names = await options(page).allTextContents();
+  expect(names.length).toBeGreaterThan(1);
+  expect(names[0].toLowerCase().startsWith("an"), "names that start with the query come first").toBe(true);
+});
+
+test("arrows choose, Tab and Enter take the highlighted word, Escape closes", async ({ page }) => {
+  await newCard(page);
+  await main(page).fill("Creature");
+  await sub(page).pressSequentially("el");
+  await expect(options(page).first()).toHaveClass(/active/);
+  await sub(page).press("ArrowDown");
+  const second = (await options(page).nth(1).textContent())!.replace(/subtype$/, "");
+  await expect(options(page).nth(1)).toHaveClass(/active/);
+  await sub(page).press("Enter");
+  await expect(sub(page)).toHaveValue(second);
+
+  await sub(page).fill("");
+  await sub(page).pressSequentially("dru");
+  await sub(page).press("Escape");
+  await expect(options(page)).toHaveCount(0);
+  await sub(page).press("Tab");
+  await expect(sub(page)).toHaveValue("dru");
+});
+
+test("a subtype with a space in it is completed as one", async ({ page }) => {
+  await newCard(page);
+  await main(page).fill("Creature");
+  await sub(page).pressSequentially("Time L");
+  await expect(options(page).first()).toContainText("Time Lord");
+  await sub(page).press("Enter");
+  await expect(sub(page)).toHaveValue("Time Lord");
+});
+
+test("a word nobody listed can still be typed", async ({ page }) => {
+  await newCard(page);
+  await typeLine(page, "Creature — Zorbfoo");
+  await expect(sub(page)).toHaveValue("Zorbfoo");
+  await expect(page.locator(".save-state")).toHaveText("Saved");
 });

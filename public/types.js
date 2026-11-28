@@ -27,8 +27,7 @@ const SUBTYPES = {
 const ALL_SUBTYPES = [...new Set(Object.values(SUBTYPES).flat())].toSorted((a, b) => a.localeCompare(b));
 // Looked up by lower case, so `time lord` finds `Time Lord`.
 const CANONICAL = new Map(ALL_SUBTYPES.map((name) => [name.toLowerCase(), name]));
-const SEPARATOR = " — ";
-const SEPARATOR_PATTERN = /[—–]|(?:^|\s)-(?:\s|$)/;
+export const SEPARATOR_PATTERN = /[—–]|(?:^|\s)-(?:\s|$)/;
 
 /**
  * Reads a type line. Everything before the dash is a supertype or a card type;
@@ -64,31 +63,6 @@ function canonicalWord(word) {
   return known ?? word;
 }
 
-/** Keep the separator while a draft has subtypes, even with an empty left side. */
-export function buildTypeLine({ supertypes, types, subtypes }) {
-  const left = [...supertypes, ...types].join(" ");
-  const right = subtypes.join(" ");
-  if (!right) return left;
-  return `${left}${SEPARATOR}${right}`.trimStart();
-}
-
-/** Adds or removes `name` from a list, case-insensitively. */
-export function toggled(list, name) {
-  const has = list.some((item) => item.toLowerCase() === name.toLowerCase());
-  return has ? list.filter((item) => item.toLowerCase() !== name.toLowerCase()) : [...list, name];
-}
-
-/** `elf` -> `Elf`, `time lord` -> `Time Lord`: what a typed subtype is stored as. */
-export function titleCase(text) {
-  const known = CANONICAL.get(text.trim().toLowerCase());
-  if (known) return known;
-  return text
-    .trim()
-    .split(/\s+/)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
-}
-
 /**
  * Up to `limit` subtypes to offer for what has been typed. With card types
  * chosen, only those types' subtypes; with none, all of them. Names that start
@@ -110,25 +84,6 @@ export function suggestSubtypes(types, query, chosen, limit = 8) {
 
 const KINDS = ["supertype", "type", "subtype"];
 const CARD_TYPE_NAMES = [...CARD_TYPES, ...SUPPLEMENTAL_TYPES];
-
-/** Which part of the line a word is, if it is one we know: `supertype`, `type`, `subtype`, or null. */
-export function kindOf(name) {
-  const word = String(name).trim().toLowerCase();
-  if (KNOWN_SUPERTYPES.has(word)) return "supertype";
-  if (CARD_TYPE_NAMES.some((type) => type.toLowerCase() === word)) return "type";
-  return CANONICAL.has(word) ? "subtype" : null;
-}
-
-/** The part a typed word goes in: what it is if we know it, else a subtype (a word we do not know is a subtype). */
-export const kindFor = (name) => kindOf(name) ?? "subtype";
-
-/** Adds `name` to the part it belongs to, unless the line has it already. */
-export function withWord(parts, name, kind = kindFor(name)) {
-  const key = `${kind}s`;
-  const word = kind === "subtype" ? titleCase(name) : canonicalWord(name.trim());
-  if (!word || parts[key].some((have) => have.toLowerCase() === word.toLowerCase())) return parts;
-  return { ...parts, [key]: [...parts[key], word] };
-}
 
 /**
  * What to offer for what has been typed, across all three parts of the line: `{ name, kind }`,
@@ -170,25 +125,4 @@ export function typeFragment(text, caret = text.length) {
   const hasPair = dash && pair && ALL_SUBTYPES.some((name) => name.toLowerCase().startsWith(pair.toLowerCase()));
   const query = hasPair ? pair : /(\S*)$/.exec(region)[1];
   return { start: caret - query.length, query, afterDash: Boolean(dash) };
-}
-
-/** Offers for the word at the caret of a type line typed as text. After the dash only subtypes. */
-export function suggestInLine(text, caret = text.length, limit = 8) {
-  const { start, query, afterDash } = typeFragment(text, caret);
-  const parts = parseTypeLine(text.slice(0, start) + text.slice(caret));
-  const options = suggestTypes(parts, query, afterDash ? 40 : limit);
-  return { start, options: afterDash ? options.filter(({ kind }) => kind === "subtype").slice(0, limit) : options };
-}
-
-/** The line with the fragment at `start`..`caret` replaced by the chosen word, and where the caret goes. */
-export function completeLine(text, start, caret, { name, kind }) {
-  const hasDash = SEPARATOR_PATTERN.test(text.slice(0, start));
-  const left = text.slice(0, start);
-  const rest = text.slice(caret);
-  if (kind === "subtype" && !hasDash) {
-    const joined = `${left.trimEnd()}${SEPARATOR}${name}`;
-    return { value: joined + rest, caret: joined.length };
-  }
-  const word = kind === "subtype" ? name : `${name} `;
-  return { value: left + word + rest, caret: left.length + word.length };
 }

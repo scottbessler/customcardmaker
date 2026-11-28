@@ -39,7 +39,6 @@ test("search the free art, pick one, and it arrives on the card with its credit"
   await expect(page.locator(".preview .mtg-art")).toHaveClass(/has-art/);
   // The artist line is filled in from the credit, and the licence is shown with the art.
   await expect(page.locator('input[name="artist"]')).toHaveValue("Jane Painter");
-  await expect(page.locator(".preview .mtg-foot")).toContainText("Illus. Jane Painter");
   const credit = page.locator(".art-credit-line");
   await expect(credit).toContainText(`“${MISTY}” by Jane Painter`);
   await expect(credit.getByRole("link", { name: "CC BY 2.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/2.0/");
