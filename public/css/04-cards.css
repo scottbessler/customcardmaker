@@ -129,7 +129,7 @@ button.mtg-card{cursor:pointer}
   border-radius:1.6cqw;
   background-image:url(../textures/paper-grain-v1.webp),linear-gradient(180deg,color-mix(in srgb,var(--box) 78%,var(--white)),var(--box) 58%,color-mix(in srgb,var(--box) 88%,var(--lo)));
   background-size:40cqw 40cqw,100% 100%;
-  box-shadow:0 0 0 .35cqw color-mix(in srgb,var(--lo) 35%,var(--card-border)),inset 0 .25cqw color-mix(in srgb,var(--white) 75%,transparent),inset 0 -.25cqw color-mix(in srgb,var(--lo) 50%,transparent);
+  box-shadow:inset 0 0 0 .24cqw var(--card-border),inset 0 .42cqw color-mix(in srgb,var(--white) 58%,transparent);
 }
 .lay-modern:not(.art-card) .mtg-title{font-size:5.1cqw}
 .lay-modern:not(.art-card) .mtg-type span{font-size:4.45cqw}
@@ -147,6 +147,15 @@ button.mtg-card{cursor:pointer}
   background-image:url(../textures/paper-grain-v1.webp),radial-gradient(ellipse at 42% 32%,var(--box),color-mix(in srgb,var(--box) 89%,var(--lo)));
   background-size:40cqw 40cqw,100% 100%;
   box-shadow:0 0 0 .34cqw var(--card-border),inset 0 0 0 .18cqw color-mix(in srgb,var(--white) 65%,transparent);
+}
+/* Keep the rules panel inside the surround, clear of the printed footer. */
+.mtg-card.lay-modern:not(.art-card) .mtg-box{
+  max-height:calc(100% - var(--part-top) - 1cqw);
+  box-shadow:inset 0 0 0 .24cqw var(--card-border);
+}
+.mtg-card.lay-modern:not(.art-card) .mtg-box.is-editing{
+  outline-width:.32cqw;
+  outline-offset:-.56cqw;
 }
 .mtg-card:not(.art-card) .mtg-art{
   box-shadow:0 0 0 .33cqw var(--card-border),0 0 0 .62cqw color-mix(in srgb,var(--hi) 65%,var(--lo));
@@ -275,7 +284,8 @@ textarea.card-inline{display:block;flex:none;resize:none;overflow:hidden;height:
 .swap-live{display:contents}
 .mtg-artist{display:flex;align-items:baseline;gap:.5cqw;min-width:0}
 .illus{font-style:normal}
-.mtg-foot .card-inline{width:100%;margin:0;padding:0;line-height:1;height:1.15em}
+.mtg-foot .card-inline{width:auto;field-sizing:content;min-width:8cqw;margin:0;padding:0;line-height:1;height:1.15em}
+.mtg-foot .card-inline:hover,.mtg-foot .card-inline:focus{background:transparent;box-shadow:inset 0 -.16em color-mix(in srgb,var(--card-foot-ink) 45%,transparent)}
 /* Bold, italic and underline as asked for in rules and flavor text. */
 .fmt-b{font-weight:800}
 .fmt-i{font-style:italic}
