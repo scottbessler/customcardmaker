@@ -39,7 +39,7 @@ test("the features a card has say which fields it has and which it must have", a
   await page.click(".edit-template");
   await feature(page, "loyalty").check();
   await page.click(".apply-template");
-  await expect(missing).toHaveText("To finish this card: loyalty.");
+  await expect(missing).toHaveText("Needs loyalty");
   await page.fill('input[name="loyalty"]', "3");
 
   // Turning a feature off drops its field with it.

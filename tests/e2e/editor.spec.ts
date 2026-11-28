@@ -486,7 +486,7 @@ test("the tools are together under the card, and the frame is a dialog", async (
   await tools.getByRole("button", { name: "Frame", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Frame" });
   await expect(dialog).toBeVisible();
-  await dialog.getByLabel("Red").check();
+  await dialog.locator(".tint-option", { hasText: "Red" }).click();
   await expect(page.locator(".preview .mtg-card"), "applied as it is chosen").toHaveClass(/frame-r/);
   await dialog.getByRole("button", { name: "Done" }).click();
   await expect(dialog).toBeHidden();
