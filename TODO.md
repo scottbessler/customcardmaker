@@ -12,24 +12,23 @@ that changes behaviour, not here.
   - [x] Stored on the volume under `DATA_PATH/art/`, row in `art`, owner-only
   - [x] Shown in the card's art box (preview, filmstrip)
   - [x] Remove art from a card
-  - [ ] Follow-ups: crop / focal point, garbage-collect orphaned files, back up
-        the art files (they are not replicated; see `STORAGE.md`)
-- [ ] **2. Official-looking cards** — mana icons and the rest of the frame.
+  - [x] Adjust crop position and zoom from the art editor (#26, #30)
+  - [ ] Garbage-collect orphaned art files
+  - [ ] Back up art files (see `STORAGE.md`)
+- [x] **2. Official-looking cards** — mana icons and the rest of the frame.
   - [x] Mana / tap symbols from the Mana font (see licensing note)
   - [x] Real frame art per colour: borders, textured boxes, name/type plates
-        (`/frames` shows every frame; collector line and P/T box are placed as
+        (`/dev/frames` shows every frame; collector line and P/T box are placed as
         on a printed card)
   - [x] Rules text: reminder text in italics (R11), symbol sizing, line spacing
   - [x] Set symbol by rarity in the type line (the pip); collector footer layout
-  - [ ] Proper P/T box, and layouts for planeswalker, saga, split, transform
-        (planeswalker, saga, token and transform came with items 12 and 14; split
-        is item 14's later work)
+  - [x] Power/toughness box and layouts for planeswalkers, sagas, split cards
+        and double-faced cards (items 12 and 14)
 - [x] **3. Type line help** — dropdowns / typeahead for each part.
   - [x] Supertype, card type(s), and subtypes as separate parts
   - [x] Subtype typeahead filtered by the chosen card type
   - [x] Still editable as free text; round-trips with `type_line`
-  - [ ] Follow-up: planeswalker-style cards need a loyalty field; and the
-        non-standard card types (Conspiracy, Scheme, Plane...) are typed, not offered
+  - [x] Planeswalker loyalty field and supplemental types in suggestions (#25)
 - [ ] **4. Import** — bring an existing set in, from MTG Nexus.
   - [x] **Cockatrice XML** (`cockatrice_carddatabase`), which MTG Nexus can
         export: parse sets and cards into a new set
@@ -55,15 +54,14 @@ that changes behaviour, not here.
   - [ ] Dimensions and bleed per MPC's own template, confirmed against it
   - [ ] Open question: render server-side or in the browser (the card is HTML/CSS,
         so the browser is where it is already drawn correctly)
-  - [ ] Depends on 1 and 2: art and official frames are what make a proxy worth
-        printing
 
 - [x] **8. Public sets and a gallery** — publish a set; anyone can browse them.
   - [x] A set can be marked public (and taken private again, instantly)
   - [x] `/gallery`: every public set, newest first, with a sample card; and a
         read-only page per set, for anyone, signed in or not
   - [x] The art of a card in a public set is visible to everyone; no other art is
-  - [ ] Follow-ups: copy a public set into your own account; pagination and search;
+  - [x] Search by set name, code or maker (#29)
+  - [ ] Follow-ups: copy a public set into your own account; pagination;
         a way to report a set (needed before this is open to people you don't know)
 - [x] **9. Creative Commons art search** — find art without leaving the app.
   - [x] Search Openverse from the card editor and pick a result as the card's art
@@ -72,12 +70,12 @@ that changes behaviour, not here.
   - [x] Only fetch what was picked, and serve it from our own storage like an upload
   - [ ] Follow-ups: Openverse OAuth credentials for a higher quota (anonymous is
         low and shared, and I hit its limit while building this); search by
-        category; drag-to-reposition a borrowed image
-- [ ] **10. Clean up rules text with OpenRouter** — suggest edits to match Oracle wording.
-  - [ ] A "Suggest cleanup" action on the rules text; the model's answer is shown as
+        category; drag directly on the crop preview to reposition an image
+- [x] **10. Clean up rules text with OpenRouter** — suggest edits to match Oracle wording.
+  - [x] A "Suggest cleanup" action on the rules text; the model's answer is shown as
         a before/after the user accepts or rejects, never applied silently
-  - [ ] Only the card's text is sent; the key stays on the server; a per-account rate limit
-  - [ ] Works without a key configured (the button is simply absent), and is tested
+  - [x] Only the card's text is sent; the key stays on the server; a per-account rate limit
+  - [x] Works without a key configured (the button is simply absent), and is tested
         against a fake OpenRouter so no test spends money
 
 - [x] **11. Symbols still not quite vertically aligned** — found by eye, so measure
@@ -128,7 +126,7 @@ that changes behaviour, not here.
         flat JSON: `features` + the fields they allow, old documents read as the card they
         were), the form built from the features, the import turning on the right ones, a
         card's template checked against its features
-  - [ ] Stage 2 — IN PROGRESS (format and renderer are done; what is left is porting)
+  - [x] Stage 2: XML template format, renderer and layout ports
     - [x] XML format, `src/template.rs` loader/validator (closed element list, field and feature
           checks, 5 tests), files in `public/templates/`, embedded and sent to every card page
     - [x] renderer: `public/templates.js` (`allTemplates`, `resolveTemplate`), `card-face.js`
@@ -143,27 +141,26 @@ that changes behaviour, not here.
           `<foot>` element would need the look/layout split reworked first
     - [x] the rest of MTG Nexus's layouts as templates (textless token, game marker, battle,
           adventure, prepared, omen, split, fuse, aftermath, semi-split, landscape): a part may
-          say `face="back"` and draw the second face in that place, and `back` is a requirement
-          a template can ask for, so a split card is one document with two halves. Skips
+          say `face="half"` and draw the paired half in that place. Skips
           planeswalker, megawalker and old border, as asked
-    - [ ] a set keeps a default template per kind of card (today one look for all, only a look)
-    - [ ] both stats at once: a template that draws power/toughness and loyalty (creature
-          planeswalker); today the planeswalker layout shows loyalty only
+    - [x] Show power/toughness and loyalty together for creature planeswalkers (#24)
     - [x] delete what the above makes dead: the `.mtg-frame` grid, the `.lay-*` position group,
           and the per-look P/T overrides
-  - [ ] Later: split / adventure / flip / modal; custom templates per account (editor,
-        per-account storage, the whitelist enforced on save)
+  - [x] Card setup chooses Standard, Split, or Double-faced. Each face of a
+        double-faced card can be Standard or Split (#36)
+  - [ ] Later: flip layouts and custom templates per account (editor,
+        per-account storage and validation on save)
 
 ## Untriaged Todos
 
-- [ ] typing mana symbols in mana cost field is annoying, lets only require curly braces for disambiguation like {W/U} and {10} and reuse symbol picker (tho make it more like a popup, including for the rules text)
+- [ ] Accept unbraced single-character mana costs and use braces for multi-character
+      symbols such as `{W/U}` and `{10}`
 - [ ] custom set symbols (upload a monochrome svg)
-- [ ] ai tool - pad image background so it can be aligned/cropped into a card better
+- [x] AI background extension for full-card cropping (#35, #38)
 - [ ] set settings / overview should get its own page, this can be where we see a gallery of all cards in the set
 - [ ] editor doesnt need to show other cards in set
 - [ ] dual faced cards should just show both faces next to eachother
 - [ ] clean up edit-on-card (cant see cursor sometimes, clipping sometimes)
-- [ ] type line has type-ahead help
 - [ ] mana and rules text has a pop-up for symbols when you type `{`
 - [ ] flavor text is vertically bottom aligned (while rules is vertically top)
 - [ ] supertype / type / subtype should be a single box with type-ahead and pills and the type-ahead options go to the right field of the 3. any ambiguity here?
@@ -195,10 +192,10 @@ that changes behaviour, not here.
 
 ## Backlog from earlier
 
-Not asked for yet; here so they aren't lost.
+Earlier follow-ups and infrastructure.
 
-- [ ] Deploy workflow: GitHub Actions `flyctl deploy` on push to `main`
+- [x] Deploy workflow: GitHub Actions `flyctl deploy` on push to `main` (#9)
 - [ ] Account: second passkey, and a recovery path
-- [ ] Back up the volume: Litestream for the database, and the art files
-- [ ] Reorder cards; sort by colour, curve, rarity
+- [ ] Back up the database with Litestream (art backup is tracked in item 1)
+- [ ] Sort cards by colour, curve or rarity (manual reorder is tracked in item 6)
 - [ ] Export: printable PDF sheet, per-card PNG, set JSON
