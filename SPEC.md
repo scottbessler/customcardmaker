@@ -87,7 +87,7 @@ nothing about real Magic cards.
   warns before applying a change that removes a face or half. **Template and
   fields** in the editor offers templates for the selected structure and locks
   their required or excluded features. The editor
-  shows a colour chip for each frame colour plus Auto. An unknown template or frame is a
+  shows a colour chip for each frame colour plus Auto, in the Frame dialog. An unknown template or frame is a
   400. The gallery draws a public set with its default. (`src/card.rs`, `public/card-face.js`)
 - **R15.** Rules text starts at the top of its box and flavor text sits at the bottom of it. Native frames use layered
   texture and highlights. Legendary adds a crown, Enchantment a luminous frame,
@@ -184,9 +184,9 @@ nothing about real Magic cards.
 - **B4.** A set has two pages. `/sets/<id>` is the set: its cards in a grid (each opens its
   editor), *Add card*, *Select* (B9) and the set's settings (name, code, default look, symbol,
   public, delete). `/sets/<id>/cards/<card>` edits one card, and shows none of the others: a
-  live preview and the form beside it (stacked on a phone), with *Previous* and *Next*. A card
+  live card with all its tools together under it (*Card setup*, *Template and fields*, *Frame*, *Edit art* where the layout has no art box to press, *Duplicate*, *Delete*, and the AI rules cleanup), and no form: every field is on the card. The frame colour is a dialog off *Frame* and applies as it is chosen; the set's default look is a set setting only. *Previous* and *Next* step between cards, and a line beside them names what the face still needs. A card
   asked for under a set it is not in, or someone else's, is `404`. A double-faced card shows
-  both faces side by side, the one the form is on ringed. Select a printed text region in the
+  both faces side by side, the one the tools act on ringed. Select a printed text region in the
   preview to edit it where it is printed, including empty stats: the text becomes a field in the
   same place, in the card's own type (a mana cost or rules text shows its braces while it is
   edited). The part is ringed from outside, and a field grows with its text, so the caret and

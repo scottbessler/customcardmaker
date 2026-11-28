@@ -38,8 +38,12 @@ test("a card can be given a layout and a frame colour, and keeps them", async ({
   await option(page, "saga").click();
   await page.click(".apply-template");
   await expect(preview).toHaveClass(/lay-saga/);
+  // The frame colour is a dialog off the tools under the card, and applies as it is chosen.
+  await page.click(".edit-frame");
   await page.locator(".tint-option", { hasText: "Gold" }).click();
   await expect(preview).toHaveClass(/frame-gold/);
+  await page.click(".frame-done");
+  await expect(page.locator(".frame-dialog[open]")).toHaveCount(0);
   await expect(page.locator(".save-state")).toHaveText(/Saved/);
 
   await page.reload();
@@ -47,8 +51,10 @@ test("a card can be given a layout and a frame colour, and keeps them", async ({
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/frame-gold/);
 
   // Auto goes back to following the mana cost.
+  await page.click(".edit-frame");
   await page.locator(".tint-option.tint-auto").click();
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/frame-r/);
+  await page.click(".frame-done");
 });
 
 test("setup adds and locks required features while switching preserves shared fields", async ({ page }) => {
@@ -96,8 +102,8 @@ test("the set has one look, and a card that names its own layout keeps it", asyn
   await page.click(".apply-template");
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/lay-saga/);
   await expect(page.locator(".save-state")).toHaveText(/Saved/);
-  // A layout cannot be made the set's default, so the button is off.
-  await expect(page.locator(".set-default-template")).toBeDisabled();
+  // The set's default look is chosen in the set's settings, not from a card.
+  await expect(page.getByRole("button", { name: /every card in the set/i })).toHaveCount(0);
 
   await page.reload();
   await toSet(page);

@@ -32,7 +32,7 @@ test("cleanup rejects a suggestion that changes a symbol after inline editing", 
   const preview = page.locator(".preview");
   await preview.getByRole("button", { name: "Edit rules text and flavor text" }).click();
   await preview.getByLabel("Rules text", { exact: true }).fill("{T}: add mana");
-  await page.locator(".missing").click();
+  await page.locator(".crumb-where").click();
   await page.getByRole("button", { name: "Suggest cleanup" }).click();
   await expect(page.locator(".ai-tool").getByRole("status")).toHaveText("The AI returned a suggestion that could not be used.");
   await expect(page.locator(".preview .mtg-rules")).toHaveText(": add mana");

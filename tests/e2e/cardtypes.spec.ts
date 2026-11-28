@@ -20,20 +20,20 @@ test("the features a card has say which fields it has and which it must have", a
   const missing = page.locator(".missing");
   // A new card has a mana cost: a name and a type line are what it needs.
   await expect(page.locator(".preview .mtg-cost .card-edit-target")).toBeVisible();
-  await expect(missing).toHaveText("To finish this card: name, type line.");
+  await expect(missing).toHaveText("Needs name, type line");
   await expect(page.locator('.preview input[name="power"]')).toHaveCount(0);
   await page.fill('input[name="name"]', "Bolt");
   await typeLine(page, "Instant");
-  await expect(missing).toHaveText("Every required field is filled in.");
+  await expect(missing).toHaveText("");
 
   // Power/toughness is another thing to fill in once it is on; the shared fields stay.
   await page.click(".edit-template");
   await feature(page, "power_toughness").check();
   await page.click(".apply-template");
-  await expect(missing).toHaveText("To finish this card: power / toughness.");
+  await expect(missing).toHaveText("Needs power / toughness");
   await expect(page.locator('input[name="name"]')).toHaveValue("Bolt");
   await fillStat(page, "2/2");
-  await expect(missing).toHaveText("Every required field is filled in.");
+  await expect(missing).toHaveText("");
 
   // Features combine: a creature planeswalker needs both stats.
   await page.click(".edit-template");
