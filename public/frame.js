@@ -4,9 +4,45 @@
 
 const WUBRG = ["W", "U", "B", "R", "G"];
 
-/** `{2}{U}{U}` -> ["2", "U", "U"]. Anything outside braces is ignored. */
+// What a bare character in a mana cost means: one symbol each. Anything that needs more than
+// one character (`{10}`, `{W/U}`) keeps its braces, which is the only thing they are for.
+const BARE_COST = /[0-9wubrgcxyzse]/i;
+
+/**
+ * A mana cost with its braces filled in: `2UU` -> `{2}{U}{U}`. Spaces are dropped, text already
+ * in braces is kept as typed, and a `{` still waiting for its `}` is left alone so `{W/U}` can be
+ * typed one key at a time. `caret` is a position in `text`; the one returned is the same place
+ * in the new value.
+ */
+export function bracedCost(text, caret = String(text ?? "").length) {
+  const source = String(text ?? "");
+  let value = "";
+  let at = caret;
+  for (let i = 0; i < source.length; ) {
+    if (i === caret) at = value.length;
+    const closed = /^\{[^{}]*\}/.exec(source.slice(i));
+    // A closed group is copied whole; an unclosed `{` and what follows it, up to the next `{`, is
+    // too; a bare character is wrapped.
+    const piece = closed?.[0] ?? (source[i] === "{" ? /^\{[^{]*/.exec(source.slice(i))[0] : null);
+    if (piece) {
+      for (let k = 0; k < piece.length; k += 1) {
+        if (i + k === caret) at = value.length + k;
+      }
+      value += piece;
+      i += piece.length;
+    } else {
+      if (BARE_COST.test(source[i])) value += `{${source[i].toUpperCase()}}`;
+      else if (!/\s/.test(source[i])) value += source[i];
+      i += 1;
+    }
+  }
+  if (caret >= source.length) at = value.length;
+  return { value, caret: at };
+}
+
+/** `{2}{U}{U}` -> ["2", "U", "U"]. Anything outside braces is ignored; a bare `2UU` reads the same. */
 export function costSymbols(cost) {
-  return [...String(cost ?? "").matchAll(/\{([^{}]+)\}/g)].map((m) => m[1].toUpperCase());
+  return [...bracedCost(cost).value.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1].toUpperCase());
 }
 
 /** The colours a cost pays in, in WUBRG order. Hybrid and Phyrexian count for both sides. */
@@ -75,6 +111,38 @@ export const SYMBOL_KEYS = [
   "wp", "up", "bp", "rp", "gp",
   "wup", "wbp", "ubp", "urp", "brp", "bgp", "rwp", "rgp", "gwp", "gup",
 ];
+/** The symbols a mana cost cannot hold. */
+const NOT_IN_COST = new Set(["tap", "untap", "chaos"]);
+// Offered first, left to right as they are printed on the cards.
+const COMMON = ["w", "u", "b", "r", "g", "c", "x", "0", "1", "2", "3", "4", "5", "6", "tap"];
+
+/** What goes between the braces for a font name: `wu` -> `W/U`, `tap` -> `T`. */
+export function symbolLabel(key) {
+  if (key === "tap") return "T";
+  if (key === "untap") return "Q";
+  if (key === "chaos") return "CHAOS";
+  if (/^\d+$/.test(key) || key.length === 1) return key.toUpperCase();
+  return (/^2[wubrg]$/.test(key) ? `2/${key[1]}` : [...key].join("/")).toUpperCase();
+}
+
+/**
+ * The symbols to offer for what was typed after a `{`, as the labels to put between braces.
+ * Nothing typed offers the common ones; `w/` offers every white hybrid; either order of a
+ * hybrid matches. A cost never offers tap, untap or chaos.
+ */
+export function symbolsMatching(query, forCost = false) {
+  const wanted = String(query).toLowerCase().replaceAll("/", "").trim();
+  // Once a slash is typed it is a hybrid that is being asked for.
+  const hybrid = String(query).includes("/");
+  const pool = (wanted ? SYMBOL_KEYS : COMMON).filter((key) => !(forCost && NOT_IN_COST.has(key)) && !(hybrid && !symbolLabel(key).includes("/")));
+  if (!wanted) return pool.map(symbolLabel);
+  const swapped = wanted.length >= 2 ? wanted[1] + wanted[0] + wanted.slice(2) : wanted;
+  // `tap` and `untap` can be spelled out, once there is more than a letter to go on.
+  const names = (key) => [symbolLabel(key).replaceAll("/", "").toLowerCase(), ...(wanted.length > 1 && NOT_IN_COST.has(key) ? [key] : [])];
+  const hits = pool.filter((key) => names(key).some((n) => n.startsWith(wanted) || (!/^\d/.test(wanted) && n.startsWith(swapped))));
+  return hits.toSorted((a, b) => symbolLabel(a).length - symbolLabel(b).length).slice(0, 30).map(symbolLabel);
+}
+
 const KNOWN = new Set(SYMBOL_KEYS);
 const ALIASES = { t: "tap", q: "untap" };
 

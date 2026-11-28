@@ -359,6 +359,70 @@ async fn a_set_page_is_only_for_its_owner() {
     );
 }
 
+#[tokio::test]
+async fn a_card_page_is_only_for_its_owner_and_its_own_set() {
+    let app = app().await;
+    let ada = register(&app, "Ada").await;
+    let bob = register(&app, "Bob").await;
+    let make = |name: &'static str, code: &'static str| {
+        let app = app.clone();
+        let ada = ada.clone();
+        async move {
+            let set = call(
+                &app,
+                "POST",
+                "/api/sets",
+                Some(json!({"name": name, "code": code})),
+                Some(&ada),
+            )
+            .await;
+            let id = set.body["id"].as_str().unwrap().to_string();
+            let card = call(
+                &app,
+                "POST",
+                &format!("/api/sets/{id}/cards"),
+                None,
+                Some(&ada),
+            )
+            .await;
+            (id, card.body["id"].as_str().unwrap().to_string())
+        }
+    };
+    let (set, card) = make("Mine", "MNE").await;
+    let (other_set, other_card) = make("Other", "OTH").await;
+
+    let status = |uri: String, cookie: Option<String>| {
+        let app = app.clone();
+        async move {
+            let mut request = Request::get(uri);
+            if let Some(cookie) = cookie {
+                request = request.header(header::COOKIE, cookie);
+            }
+            app.oneshot(request.body(Body::empty()).unwrap())
+                .await
+                .unwrap()
+                .status()
+        }
+    };
+    let mine = format!("/sets/{set}/cards/{card}");
+    assert_eq!(
+        status(mine.clone(), Some(ada.clone())).await,
+        StatusCode::OK
+    );
+    // Someone else's card answers like one that does not exist, and so does a card
+    // asked for under a set it is not in.
+    assert_eq!(status(mine.clone(), Some(bob)).await, StatusCode::NOT_FOUND);
+    assert_eq!(
+        status(format!("/sets/{set}/cards/{other_card}"), Some(ada.clone())).await,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        status(format!("/sets/{other_set}/cards/{card}"), Some(ada.clone())).await,
+        StatusCode::NOT_FOUND
+    );
+    assert!(status(mine, None).await.is_redirection());
+}
+
 // ---- uploaded art -------------------------------------------------------
 
 /// The 8-byte PNG signature is all the server looks at.

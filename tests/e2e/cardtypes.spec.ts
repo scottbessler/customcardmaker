@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
+import { typeLine, expectEditor } from "./cards";
 
 async function newCard(page) {
   await registerUser(page, "typer");
@@ -9,7 +10,7 @@ async function newCard(page) {
   await expect(page.locator("h1")).toBeVisible();
   await page.click(".add-card");
   await page.getByRole("button", { name: "Start editing" }).click();
-  await expect(page.locator(".filmstrip .mtg-card")).toHaveCount(1);
+  await expectEditor(page);
 }
 
 const feature = (page, id: string) => page.locator(`input[name="feature-${id}"]`);
@@ -22,7 +23,7 @@ test("the features a card has say which fields it has and which it must have", a
   await expect(missing).toHaveText("To finish this card: name, type line.");
   await expect(page.locator('input[name="power_toughness"]')).toHaveCount(0);
   await page.fill('input[name="name"]', "Bolt");
-  await page.fill('input[name="type_line"]', "Instant");
+  await typeLine(page, "Instant");
   await expect(missing).toHaveText("Every required field is filled in.");
 
   // Power/toughness is another thing to fill in once it is on; the shared fields stay.

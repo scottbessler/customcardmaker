@@ -28,12 +28,17 @@ fn import_map() -> String {
         "/public/art-search.js",
         "/public/art.js",
         "/public/bulk.js",
+        "/public/card-dialogs.js",
         "/public/card-face.js",
+        "/public/card-model.js",
+        "/public/field-help.js",
         "/public/frame.js",
+        "/public/mana.js",
         "/public/templates.js",
-        "/public/type-builder.js",
         "/public/type-data.js",
+        "/public/type-field.js",
         "/public/types.js",
+        "/public/ui.js",
         "/public/vendor/htm-preact.js",
     ]
     .iter()
@@ -137,17 +142,33 @@ fn templates_script() -> String {
     json_script("templates", &crate::template::all())
 }
 
-pub fn set_page(id: Uuid, name: &str, user: &str, ai_enabled: bool) -> String {
+/// A set: its settings and all its cards. The page for one card is `card_page`.
+pub fn set_page(id: Uuid, name: &str, user: &str) -> String {
     layout(
         name,
         &format!(
-            r#"<div id="app" class="set-page" data-set-id="{id}" data-ai-enabled="{ai_enabled}"></div>{}{}{}{}"#,
+            r#"<div id="app" class="set-page" data-set-id="{id}"></div>{}{}{}{}"#,
             json_script("limits", &crate::cardtype::limits()),
             json_script("choices", &crate::card::choices()),
             json_script("set-symbols", &crate::sets::SYMBOLS),
             templates_script()
         ),
-        Some("/public/set.js"),
+        Some("/public/set-overview.js"),
+        Some(user),
+    )
+}
+
+/// One card of a set, being edited.
+pub fn card_page(set_id: Uuid, card_id: Uuid, name: &str, user: &str, ai_enabled: bool) -> String {
+    layout(
+        name,
+        &format!(
+            r#"<div id="app" class="card-page" data-set-id="{set_id}" data-card-id="{card_id}" data-ai-enabled="{ai_enabled}"></div>{}{}{}"#,
+            json_script("limits", &crate::cardtype::limits()),
+            json_script("choices", &crate::card::choices()),
+            templates_script()
+        ),
+        Some("/public/card-editor.js"),
         Some(user),
     )
 }

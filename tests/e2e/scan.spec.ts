@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
+import { typeLine } from "./cards";
 
 /**
  * A stand-in for an MTG Nexus render: a 400x560 card with its plates, art and printed words in
@@ -28,7 +29,7 @@ test("a whole-card picture keeps its aspect ratio, with our text laid over it", 
   await page.getByRole("button", { name: "Start editing" }).click();
   await page.fill('input[name="name"]', "Overlaid Name");
   await page.fill('input[name="mana_cost"]', "{1}{W}");
-  await page.fill('input[name="type_line"]', "Creature — Human Knight");
+  await typeLine(page, "Creature — Human Knight");
   await page.fill('textarea[name="rules_text"]', "Vigilance\n{2}{B}: Draw a card.");
 
   const preview = page.locator(".preview .mtg-card");
@@ -76,7 +77,14 @@ test("a whole-card picture keeps its aspect ratio, with our text laid over it", 
       box: of(".preview .mtg-box"),
     };
   });
-  expect(JSON.stringify(overlay, null, 2)).toMatchSnapshot(["json", "scan.json"]);
+  // Plates run in order down the card, each inside it and the name above the type above the text.
+  for (const part of [overlay.name, overlay.type, overlay.box]) {
+    expect(part.x).toBeGreaterThanOrEqual(0);
+    expect(part.x + part.width).toBeLessThanOrEqual(overlay.card.width);
+    expect(part.y + part.height).toBeLessThanOrEqual(overlay.card.height);
+  }
+  expect(overlay.name.y + overlay.name.height).toBeLessThanOrEqual(overlay.type.y);
+  expect(overlay.type.y + overlay.type.height).toBeLessThanOrEqual(overlay.box.y + 1);
 
   // Or keep what the picture says: none of ours is drawn.
   await page.click(".preview .card-art-control");

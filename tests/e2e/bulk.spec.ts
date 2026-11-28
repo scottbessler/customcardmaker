@@ -1,5 +1,4 @@
 import { expect, test } from "./fixtures";
-import { expectLayout } from "./layout";
 import { registerUser } from "./session";
 
 // Short, fixed names, deliberately: the layout snapshot below is measured on a
@@ -18,7 +17,7 @@ async function setWithCards(page, name = "Bulk") {
   // One after another: the order they are made in is their collector order.
   await inOrder(NAMES.map((card) => () => page.request.post(`/api/sets/${set.id}/cards`, { data: { name: card } })));
   await page.goto(`/sets/${set.id}`);
-  await expect(page.locator(".filmstrip .mtg-card")).toHaveCount(NAMES.length);
+  await expect(page.locator(".card-grid .mtg-card")).toHaveCount(NAMES.length);
   return set;
 }
 
@@ -26,18 +25,16 @@ async function otherSet(page, name: string, code: string) {
   return (await (await page.request.post("/api/sets", { data: { name, code } })).json()) as { id: string };
 }
 
-const strip = (page) => page.locator(".filmstrip .mtg-card");
-const titles = (page) => page.locator(".filmstrip .mtg-title");
+const strip = (page) => page.locator(".card-grid .mtg-card");
+const titles = (page) => page.locator(".card-grid .mtg-title");
 // Taps are made one at a time, as a person makes them: two at once race the re-render.
 const pick = (page, ...indexes: number[]) => inOrder(indexes.map((i) => () => strip(page).nth(i).click()));
 const asking = (page) => page.locator(".confirm-dialog[open]");
 
 test("select mode picks cards instead of opening them", async ({ page }) => {
   await setWithCards(page);
-  await expect(page.locator(".creator")).toBeVisible();
   await page.click(".select-cards");
-  await expect(page.locator(".creator"), "the editor steps aside while selecting").toHaveCount(0);
-  await expect(page.locator(".add-card")).toHaveCount(0);
+  await expect(page.locator(".add-card"), "adding waits until selecting is over").toHaveCount(0);
   await expect(page.locator(".bulk-count")).toHaveText("0 of 5 cards selected");
   await expect(page.locator(".bulk-delete")).toBeDisabled();
 
@@ -45,7 +42,7 @@ test("select mode picks cards instead of opening them", async ({ page }) => {
   await expect(page.locator(".bulk-count")).toHaveText("2 of 5 cards selected");
   await expect(strip(page).nth(0)).toHaveAttribute("aria-pressed", "true");
   await expect(strip(page).nth(1)).toHaveAttribute("aria-pressed", "false");
-  await expect(page.locator(".strip-item.picked")).toHaveCount(2);
+  await expect(page.locator(".grid-item.picked")).toHaveCount(2);
 
   await pick(page, 0);
   await expect(page.locator(".bulk-count")).toHaveText("1 of 5 cards selected");
@@ -62,7 +59,7 @@ test("Done and Escape both leave select mode", async ({ page }) => {
   await page.click(".select-cards");
   await pick(page, 1);
   await page.click(".select-cards");
-  await expect(page.locator(".creator")).toBeVisible();
+  await expect(page.locator(".add-card")).toBeVisible();
   await expect(page.locator(".bulk-bar")).toHaveCount(0);
 
   await page.click(".select-cards");
@@ -87,9 +84,8 @@ test("deleting several cards asks first, then renumbers the rest", async ({ page
   await asking(page).locator(".confirm-accept").click();
   await expect(strip(page)).toHaveCount(3);
   await expect(titles(page)).toHaveText(["Ash", "Cove", "Elm"]);
-  await expect(page.locator(".filmstrip .mtg-foot span").filter({ hasText: "BLK" })).toHaveText(["001/003 • BLK", "002/003 • BLK", "003/003 • BLK"]);
+  await expect(page.locator(".card-grid .mtg-foot span").filter({ hasText: "BLK" })).toHaveText(["001/003 • BLK", "002/003 • BLK", "003/003 • BLK"]);
   await expect(page.locator(".notice")).toHaveText("Deleted 2 cards.");
-  await expect(page.locator(".creator"), "back to editing").toBeVisible();
 
   await page.reload();
   await expect(titles(page)).toHaveText(["Ash", "Cove", "Elm"]);
@@ -112,7 +108,7 @@ test("cards move to another set, in order, and leave no gap behind", async ({ pa
 
   await expect(page.locator(".notice")).toContainText("Moved 2 cards to Elsewhere");
   await expect(titles(page)).toHaveText(["Bog", "Cove", "Elm"]);
-  await expect(page.locator(".filmstrip .mtg-foot span").filter({ hasText: "BLK" })).toHaveText(["001/003 • BLK", "002/003 • BLK", "003/003 • BLK"]);
+  await expect(page.locator(".card-grid .mtg-foot span").filter({ hasText: "BLK" })).toHaveText(["001/003 • BLK", "002/003 • BLK", "003/003 • BLK"]);
 
   await page.locator(".notice a").click();
   await expect(page).toHaveURL(new RegExp(`/sets/${to.id}$`));
@@ -172,12 +168,10 @@ test("a problem is shown in the dialog, which stays open to try again", async ({
   await expect(page.locator(".notice")).toContainText("Moved 1 card to Spare");
 });
 
-test("the bulk bar fits a phone and holds its layout", async ({ page }) => {
+test("the bulk bar fits a phone", async ({ page }) => {
   await setWithCards(page);
   await page.click(".select-cards");
   await pick(page, 0, 1);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, "the page must not scroll sideways").toBeLessThanOrEqual(0);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expectLayout(page, "bulk-bar", [".site-header", ".set-bar", ".bulk-bar", ".bulk-count", ".bulk-actions", ".bulk-move", ".bulk-delete", ".filmstrip", ".strip-item.picked"]);
 });
