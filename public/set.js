@@ -1,4 +1,5 @@
 import { html, render, useCallback, useEffect, useLayoutEffect, useRef, useState } from "/public/vendor/htm-preact.js";
+import { ArtExtension, RulesCleanup } from "/public/ai-tools.js";
 import { api, uploadArt } from "/public/api.js";
 import { artBackground, artUrl, prepareArt } from "/public/art.js";
 import { ArtSearchDialog, Credit } from "/public/art-search.js";
@@ -169,6 +170,7 @@ function TemplateSetup({ initial, initialSide, template, symbol, creating, onApp
 
 const app = document.getElementById("app");
 const setId = app.dataset.setId;
+const aiEnabled = app.dataset.aiEnabled === "true";
 // The server says how long each field may be, so the form never keeps its own copy.
 const limits = JSON.parse(document.getElementById("limits").textContent);
 // So does the list of looks and frame colours a card may name.
@@ -353,6 +355,8 @@ function Editor({ card, template, credit, onChange, onSetDefault, onCredit, artO
         <textarea rows="5" placeholder="Flying\n{T}: Draw a card." ...${text("rules_text")} ...${watch("rules_text")}></textarea>
       <//>
       <${Palette} target=${target} onInsert=${insert} />
+      ${aiEnabled ? html`<${RulesCleanup} text=${card.rules_text}
+        onApply=${(rules_text) => onChange({ ...card, rules_text })} />` : null}
       ${has("flavor_text")
         ? html`<${Field} label="Flavor text" count=${`${card.flavor_text.length}/${limits.flavor_text}`}>
             <textarea rows="2" ...${text("flavor_text")}></textarea>
@@ -389,6 +393,12 @@ function Editor({ card, template, credit, onChange, onSetDefault, onCredit, artO
             <p class="art-hint muted">PNG, JPEG or WebP. It is shrunk to fit before it is sent.</p>
           </div>
         </div>
+        ${aiEnabled && artOpen && card.art && crop ? html`<${ArtExtension}
+          key=${card.art} art=${card.art} ratio=${crop.w / crop.h} disabled=${uploading || searching}
+          onApply=${({ id, credit: originalCredit }) => {
+            if (originalCredit) onCredit(id, originalCredit);
+            onChange({ ...card, art: id, art_position: null, art_zoom: null });
+          }} />` : null}
         ${card.art && crop ? html`<fieldset class="form-section art-crop">
           <legend>Crop</legend>
           <${Field} label="Zoom" count=${`${zoom}%`}>
