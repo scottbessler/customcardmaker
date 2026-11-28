@@ -143,6 +143,44 @@ test("focusing the mana cost offers every symbol; typing { narrows them", async 
   await expect(keys, "a brace closed is done").toHaveCount(0);
 });
 
+test("the symbol grid has a backspace key that takes back the last symbol, or the last character", async ({ page }) => {
+  await createSet(page);
+  await addCard(page);
+  const cost = await openField(page, "mana_cost");
+  const grid = page.locator(".symbol-popup:popover-open");
+  const key = (symbol: string) => grid.locator(`.symbol-key[data-symbol="${symbol}"]`);
+  await key("2").click();
+  await key("U").click();
+  await key("10").click();
+  await expect(cost).toHaveValue("{2}{U}{10}");
+  const back = grid.getByRole("button", { name: "Backspace" });
+  // A whole symbol at a time, so `{10}` is one press, not three.
+  await back.click();
+  await expect(cost).toHaveValue("{2}{U}");
+  await back.click();
+  await back.click();
+  await expect(cost).toHaveValue("");
+  await back.click();
+  await expect(cost, "nothing left to take back").toHaveValue("");
+  await expect(grid, "the grid stays open").toBeVisible();
+  await expect(cost, "and the caret stays in the field").toBeFocused();
+});
+
+test("the bar for the text sits right under the text box it is for", async ({ page }) => {
+  await createSet(page);
+  await addCard(page);
+  await openField(page, "rules_text");
+  const bar = page.locator(".text-toolbar:popover-open");
+  await expect(bar).toBeVisible();
+  const [box, tools] = [(await page.locator(".preview .mtg-box").boundingBox())!, (await bar.boundingBox())!];
+  expect(tools.y, "just under the box, not off under the card").toBeGreaterThanOrEqual(box.y + box.height);
+  expect(tools.y - (box.y + box.height)).toBeLessThan(12);
+  expect(Math.abs(tools.x - box.x), "lined up with the box's left edge").toBeLessThan(2);
+  // It never covers the type line above the text.
+  const type = (await page.locator(".preview .mtg-type").boundingBox())!;
+  expect(tools.y).toBeGreaterThan(type.y + type.height);
+});
+
 test("typing { in the rules text opens symbols, and the toolbar's button opens them all", async ({ page }) => {
   await createSet(page);
   await addCard(page);

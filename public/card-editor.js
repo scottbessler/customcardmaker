@@ -5,7 +5,7 @@ import { artBackground, artUrl, prepareArt } from "/public/art.js";
 import { ArtSearchDialog, Credit } from "/public/art-search.js";
 import { CardFace } from "/public/card-face.js";
 import { CardSetup, FaceOptions, SideTabs } from "/public/card-dialogs.js";
-import { SAVE_DELAY_MS, choices, faceOf, fieldsFor, limits, replaceFace, sameSide } from "/public/card-model.js";
+import { SAVE_DELAY_MS, choices, faceOf, fieldsFor, limits, replaceFace, sameSide, withTypeLine } from "/public/card-model.js";
 import { frameOf } from "/public/frame.js";
 import { allTemplates, isLook, resolveTemplate } from "/public/templates.js";
 import { Confirm, Field } from "/public/ui.js";
@@ -313,7 +313,7 @@ function EditorPage() {
       value: (key) => source[key] ?? "",
       max: (key) => limits[key],
       label,
-      change: (key, value) => write({ ...source, [key]: value }),
+      change: (key, value) => write(key === "type_line" ? withTypeLine(source, value) : { ...source, [key]: value }),
       setRarity: (rarity) => write({ ...source, rarity }),
     };
   };

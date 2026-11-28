@@ -126,3 +126,46 @@ export function typeFragment(text, caret = text.length) {
   const query = hasPair ? pair : /(\S*)$/.exec(region)[1];
   return { start: caret - query.length, query, afterDash: Boolean(dash) };
 }
+
+const SEPARATOR = " — ";
+
+/** The line from its parts. A draft with only subtypes keeps its dash, so adding a card type later keeps them. */
+export function buildTypeLine({ supertypes, types, subtypes }) {
+  const left = [...supertypes, ...types].join(" ");
+  const right = subtypes.join(" ");
+  if (!right) return left;
+  return `${left}${SEPARATOR}${right}`.trimStart();
+}
+
+/** `elf` -> `Elf`, `time lord` -> `Time Lord`: what a typed subtype is stored as. */
+export function titleCase(text) {
+  const known = CANONICAL.get(text.trim().toLowerCase());
+  if (known) return known;
+  return text.trim().split(/\s+/).map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+}
+
+/** Which part of the line a word is, if it is one we know: `supertype`, `type`, `subtype`, or null. */
+export function kindOf(name) {
+  const word = String(name).trim().toLowerCase();
+  if (KNOWN_SUPERTYPES.has(word)) return "supertype";
+  if (CARD_TYPE_NAMES.some((type) => type.toLowerCase() === word)) return "type";
+  return CANONICAL.has(word) ? "subtype" : null;
+}
+
+/** Adds `name` to the part it belongs to (`kind`), unless the line has it already. */
+export function withWord(parts, name, kind) {
+  const key = `${kind}s`;
+  const word = kind === "subtype" ? titleCase(name) : canonicalWord(name.trim());
+  if (!word || parts[key].some((have) => have.toLowerCase() === word.toLowerCase())) return parts;
+  return { ...parts, [key]: [...parts[key], word] };
+}
+
+/** The features a type line asks for: a creature or vehicle has power and toughness, a planeswalker loyalty, a battle defense. */
+export function featuresFor(typeLine) {
+  const { types, subtypes } = parseTypeLine(typeLine);
+  return [
+    ...(types.includes("Creature") || subtypes.includes("Vehicle") ? ["power_toughness"] : []),
+    ...(types.includes("Planeswalker") ? ["loyalty"] : []),
+    ...(types.includes("Battle") ? ["defense"] : []),
+  ];
+}

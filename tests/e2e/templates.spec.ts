@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
-import { expectEditor, gridCards, openField, toSet, fillField } from "./cards";
+import { expectEditor, gridCards, openField, toSet, fillField, typePills } from "./cards";
 
 async function newSet(page, code: string, add = true) {
   await registerUser(page);
@@ -230,14 +230,13 @@ test("a double-faced card can have a typed spell inset on each face", async ({ p
   const frontCard = page.locator('.preview-face[data-face="front"] .mtg-card');
   const backCard = page.locator('.preview-face[data-face="back"] .mtg-card');
   await expect(frontCard).toHaveClass(/lay-omen/);
-  await expect(spell(frontCard).locator('input[name="type_main"]')).toHaveValue("Sorcery");
-  await expect(spell(frontCard).locator('input[name="type_sub"]')).toHaveValue("Omen");
+  await expect(typePills(page, spell(frontCard))).toHaveText(["Sorcery×", "Omen×"]);
   await expect(frontCard.locator(".mtg-dfc")).toHaveCount(1);
   const omenBounds = (await spell(frontCard).boundingBox())!;
   const frontBounds = (await frontCard.boundingBox())!;
   expect(omenBounds.x).toBeLessThan(frontBounds.x + frontBounds.width / 2);
   await expect(backCard).toHaveClass(/lay-prepared/);
-  await expect(spell(backCard).locator('input[name="type_main"]')).toHaveValue("Sorcery");
+  await expect(typePills(page, spell(backCard))).toHaveText(["Sorcery×"]);
   await expect(backCard.locator(".mtg-dfc")).toHaveClass(/dfc-back/);
   const prepBounds = (await spell(backCard).boundingBox())!;
   const backBounds = (await backCard.boundingBox())!;

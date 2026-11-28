@@ -197,19 +197,25 @@ nothing about real Magic cards.
   involved.
 - **B5.** In a mana cost or rules text, typing `{` opens a popup of symbols, narrowed as more
   is typed (`{w/` offers the white hybrids); Enter, Tab or a tap puts one in and closes the
-  brace, Escape closes it. A button beside each field opens the same popup. `{T}` is not
+  brace, Escape closes it. The symbol grid has a Backspace key that takes back the last symbol (`{10}` in one press), or a character. `{T}` is not
   offered for a mana cost. The popup floats above the page, so it works on the card too. In a
   mana cost braces are only for what needs them: `2UU` is `{2}{U}{U}`, `{10}` and `{W/U}` are
   typed with braces, spaces are dropped, and Backspace takes a whole symbol away.
   (`bracedCost`, `symbolsMatching` in `public/frame.js`.)
-- **B6.** The type line is one box of pills (supertypes, card types, subtypes) and a field to
-  type the next in. What is typed is offered across all three parts, each marked with its
-  part; a pick goes to its own part, so the line is always supertypes, then card types, then
-  the dash and subtypes. A word nobody knows is a subtype. A supertype or card type typed in
-  full and followed by a space is taken at once; a pasted `Legendary Creature — Elf` is read
-  as a line. It reads and writes the one `type_line` string, and a word it does not know is
-  kept, never dropped. Typing the type line on the card itself completes the word at the caret
-  the same way.
+- **B6.** On the card, the type line is two runs of pills either side of a dash, each ending in
+  the field the next word is typed in: supertypes and card types before the dash, subtypes after.
+  What is typed is offered from the words we know for that half, each marked with its kind; a
+  pick (or Enter on typed text) makes a pill filed under the part it is, so the line is always
+  supertypes, then card types, then subtypes, and a word nobody knows goes where it was typed. A
+  supertype or card type typed in full and followed by a space is taken at once; several words
+  typed together are several pills; a pasted `Legendary Creature — Elf` is read as a line.
+  Backspace in the empty field takes the last pill back, and a pill's × removes it. It reads and
+  writes the one `type_line` string, and a word it does not know is kept, never dropped.
+- **B16.** Typing a type that has a stat turns that stat's feature on: Creature (or the Vehicle
+  subtype) gives power and toughness, Planeswalker loyalty, Battle defense (`featuresFor` in
+  `public/types.js`). Only a type that was not on the line turns one on, so a feature taken off by
+  hand stays off while the line is edited, and a feature the card's template cannot draw is never
+  turned on.
 - **B8.** Suggestions: subtypes come from the chosen card types (creature types for a
   Creature or Kindred, artifact types for an Artifact, and so on; all of them if
   none is chosen); names starting with what was typed come first, supertypes before card types

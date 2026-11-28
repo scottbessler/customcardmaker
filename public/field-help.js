@@ -2,7 +2,6 @@ import { html, useLayoutEffect, useRef, useState } from "/public/vendor/htm-prea
 import { bracedCost, symbolGroups, symbolsMatching } from "/public/frame.js";
 import { Mana } from "/public/mana.js";
 import { remindersMatching } from "/public/reminders.js";
-import { parseTypeLine, suggestTypes, typeFragment } from "/public/types.js";
 
 /**
  * A list floating beside a field, in the browser's top layer so no card edge, scroll box or
@@ -57,6 +56,17 @@ function openBrace(el) {
 }
 
 const prevent = (event) => event.preventDefault();
+
+/** What Backspace does in a field that takes symbols: a whole `{U}` goes at once, else one character. True if it took something away. */
+function eraseBefore(el) {
+  const caret = el.selectionStart;
+  if (caret !== el.selectionEnd || caret === 0) return false;
+  const start = el.value[caret - 1] === "}" ? el.value.lastIndexOf("{", caret - 1) : -1;
+  const whole = start >= 0 && !el.value.slice(start, caret - 1).includes("}");
+  const from = whole ? start : caret - 1;
+  put(el, el.value.slice(0, from) + el.value.slice(caret), from);
+  return true;
+}
 
 /**
  * Symbols for a field that takes them: a `{` opens a list of what can go inside it, narrowed as
@@ -127,7 +137,7 @@ function useSymbols(kind) {
         const start = el.value.lastIndexOf("{", caret - 1);
         if (start >= 0 && !el.value.slice(start, caret - 1).includes("}")) {
           event.preventDefault();
-          put(el, el.value.slice(0, start) + el.value.slice(caret), start);
+          eraseBefore(el);
           return true;
         }
       }
@@ -149,6 +159,8 @@ function useSymbols(kind) {
     ${state?.grid ? html`<div class="symbol-tabs" role="tablist" aria-label="Kinds of symbol">
       ${groups.map((entry) => html`<button type="button" role="tab" class=${`symbol-tab${entry === group ? " active" : ""}`} aria-selected=${String(entry === group)}
         onMouseDown=${prevent} onClick=${() => setState({ ...state, tab: entry.id })}>${entry.label}</button>`)}
+      <button type="button" class="symbol-backspace" aria-label="Backspace" title="Backspace"
+        onMouseDown=${prevent} onClick=${() => { eraseBefore(state.el); setState({ ...state }); }}>⌫</button>
     </div>` : null}
     <div class="symbol-list" role="listbox" aria-label="Symbols">
       ${showing.map((label, index) => html`<button type="button" role="option" class=${`symbol-key${index === state?.index ? " active" : ""}`}
@@ -168,81 +180,17 @@ function useSymbols(kind) {
   return { bind, popup, openAt };
 }
 
-/**
- * Completion for one half of the type line when each half is its own field on the card: `main`
- * (supertypes and card types) or `sub` (subtypes). `line` is the whole type line, which says
- * which card types are chosen and so which subtypes make sense.
- */
-function useTypePartHelp(part, line) {
-  const [state, setState] = useState(null);
-  const close = () => setState(null);
-  const kinds = part === "main" ? ["supertype", "type"] : ["subtype"];
-  // The subtype field holds only what follows the dash; a dash is put in front so it is read as one.
-  const lead = part === "sub" ? 2 : 0;
-  function sync(el) {
-    const { start, query } = typeFragment(part === "sub" ? `— ${el.value}` : el.value, el.selectionStart + lead);
-    const options = query ? suggestTypes(parseTypeLine(line), query, 40).filter(({ kind }) => kinds.includes(kind)).slice(0, 8) : [];
-    setState(options.length ? { el, start: start - lead, options, index: 0 } : null);
-  }
-  function choose({ name }) {
-    const { el, start } = state;
-    const end = el.selectionStart;
-    const word = part === "main" ? `${name} ` : name;
-    const value = el.value.slice(0, start) + word + el.value.slice(end);
-    if (el.maxLength > 0 && value.length > el.maxLength) return;
-    put(el, value, start + word.length);
-  }
-  const bind = {
-    onInput: (event) => sync(event.currentTarget),
-    onKeyDown(event) {
-      if (!state) return false;
-      const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-      if (step) {
-        event.preventDefault();
-        setState({ ...state, index: (state.index + step + state.options.length) % state.options.length });
-        return true;
-      }
-      if (event.key === "Enter" || event.key === "Tab") {
-        event.preventDefault();
-        choose(state.options[state.index]);
-        return true;
-      }
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        close();
-        return true;
-      }
-      return false;
-    },
-    onBlur: close,
-    onClick: (event) => sync(event.currentTarget),
-  };
-  const popup = html`<${Popup} anchor=${state?.el} open=${Boolean(state)} class="type-popup" label="Type suggestions">
-    <ul class="type-list" role="listbox" aria-label="Type suggestions">
-      ${(state?.options ?? []).map(({ name, kind }, index) => html`<li role="option" class=${`type-option${index === state.index ? " active" : ""}`}
-        aria-selected=${String(index === state.index)} onMouseDown=${prevent} onClick=${() => choose({ name, kind })}>
-        ${name}<small>${kind}</small></li>`)}
-    </ul>
-  </${Popup}>`;
-  return { bind, popup };
-}
-
 const none = { bind: {}, popup: null, openAt: undefined };
 
 /**
  * The help a card field gets as it is typed in: symbols for a mana cost or rules text, and
- * completion for each half of the type line. Anything else gets none. The returned `bind` has `onInput`,
+ * Anything else gets none (the type line's words are pills, which do their own completing). The returned `bind` has `onInput`,
  * `onKeyDown` (which answers `true` when the key was the help's) and the rest of what to spread
  * on the field; `popup` goes beside it.
  */
-export function useFieldHelp(name, line = "") {
+export function useFieldHelp(name) {
   const symbols = useSymbols(name === "mana_cost" ? "cost" : "rules");
-  const main = useTypePartHelp("main", line);
-  const sub = useTypePartHelp("sub", line);
   if (name === "mana_cost" || name === "rules_text") return symbols;
-  if (name === "type_main") return main;
-  if (name === "type_sub") return sub;
   return none;
 }
 
@@ -293,8 +241,9 @@ export function TextToolbar({ el, rules, onSymbols }) {
   if (!el) return null;
   const button = (label, title, run, extra = {}) => html`<button type="button" class=${`text-tool tool-${extra.id ?? label}`} title=${title}
     aria-label=${title} onMouseDown=${prevent} onClick=${run}>${label}</button>`;
-  // Under the card, not over it: over it, the bar would cover the type line it sits beneath.
-  const under = el.closest(".mtg-card") ?? el;
+  // Just under the text box it is for. Over it, the bar would cover the type line above it; the
+  // footer it covers instead is not what is being edited.
+  const under = el.closest(".mtg-box") ?? el;
   return html`<${Popup} anchor=${under} open=${true} class="text-toolbar" label="Text formatting">
     <div class="text-tools" role="toolbar" aria-label="Text formatting">
       ${button("B", "Bold", () => wrap(el, "b"), { id: "b" })}
