@@ -100,62 +100,79 @@
 .import-cards span{color:var(--text-muted)}
 .import-cards small{color:var(--text-faint)}
 
-/* The card creator: a filmstrip of the set, then the live card beside its form. */
-.set-page{display:grid;gap:var(--space-12)}
-.set-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-4) var(--space-16);align-items:end}
+/* The set page: its cards in a grid, then its settings. The editor for one card is `.card-page`. */
+.set-page,.card-page{display:grid;gap:var(--space-12)}
+.set-bar{display:grid;gap:var(--space-4)}
 .set-bar h1{margin:0;overflow-wrap:anywhere}
 .set-meta{margin:0}
 .set-code{font-weight:700;letter-spacing:.06em}
-.set-settings{grid-column:1/-1}
-.set-settings summary{cursor:pointer;color:var(--text-muted);font-size:var(--text-small);font-weight:600;padding:var(--space-4) 0}
-.set-settings .row{margin-top:var(--space-8)}
-.save-state{margin:0;color:var(--text-muted);font-size:var(--text-small)}
-.filmstrip{display:flex;gap:var(--space-12);overflow-x:auto;padding:var(--space-8) var(--space-4) var(--space-12);scroll-snap-type:x proximity}
-.strip-item{flex:0 0 112px;scroll-snap-align:start}
-.add-card{flex:0 0 112px;aspect-ratio:var(--card-aspect);display:grid;place-content:center;gap:var(--space-4);background:transparent;color:var(--gold-hi);border:2px dashed var(--line-2);border-radius:var(--radius-control);font-size:var(--text-small)}
-.add-card .plus{font-size:var(--text-display);line-height:1}
-.set-tools{display:grid;justify-items:end;gap:var(--space-4)}
+.set-settings{display:grid;gap:var(--space-12)}
+.set-settings h2,.cards-head h2{margin:0;font-size:var(--text-title)}
+.set-settings .row{align-items:end}
+.set-settings .default-look{margin-top:0}
+.danger-zone{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-12);padding-top:var(--space-12);border-top:1px solid var(--line-1)}
+.save-state{margin:0;color:var(--text-muted);font-size:var(--text-small);min-width:7.5rem;text-align:right}
+.cards-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-8) var(--space-16)}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,10.5rem),1fr));gap:var(--space-16);margin:0;padding:var(--space-4) 0;list-style:none}
+.grid-item{position:relative;min-width:0}
+.card-link{display:block;border-radius:4.8% / 3.4%;color:inherit;text-decoration:none}
+.card-link:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
+.card-link:hover .mtg-card{box-shadow:0 0 0 2px var(--gold-hi),0 6px 18px var(--shadow-40)}
+.add-card{display:inline-flex;align-items:center;gap:var(--space-8)}
+.add-card .plus{font-size:var(--text-title);line-height:1}
+.set-tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8)}
 .select-cards{min-height:var(--control-h)}
 .select-cards[aria-pressed=true]{background:var(--gold);color:var(--ink-on-gold);border-color:var(--gold)}
 .notice{margin:0;color:var(--text-muted);font-size:var(--text-small)}
 .bulk-bar{display:flex;flex-wrap:wrap;gap:var(--space-8) var(--space-16);align-items:center;justify-content:space-between;padding:var(--space-12);border:1px solid var(--line-2);border-radius:var(--radius-control);background:var(--ink-700)}
 .bulk-count{font-weight:700;color:var(--gold-hi)}
 .bulk-actions{display:flex;flex-wrap:wrap;gap:var(--space-8)}
-.strip-item{position:relative}
-.strip-item.picked::before,.strip-item.picked::after{content:"";position:absolute;z-index:1;pointer-events:none}
+.grid-item.picked::before,.grid-item.picked::after{content:"";position:absolute;z-index:1;pointer-events:none}
 /* The badge sits on the art box, not the corner: the corner is the name and
    cost, which are what tell one card from another. The disc is drawn first and
    the tick over it: a later pseudo-element paints on top. */
-.strip-item.picked::before{top:26%;right:8px;width:24px;height:24px;border-radius:50%;background:var(--gold);box-shadow:0 1px 4px var(--shadow-70)}
-.strip-item.picked::after{top:calc(26% + 4px);right:17px;width:6px;height:12px;border:solid var(--ink-on-gold);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.grid-item.picked::before{top:26%;right:8px;width:24px;height:24px;border-radius:50%;background:var(--gold);box-shadow:0 1px 4px var(--shadow-70)}
+.grid-item.picked::after{top:calc(26% + 4px);right:17px;width:6px;height:12px;border:solid var(--ink-on-gold);border-width:0 3px 3px 0;transform:rotate(45deg)}
+/* The editor: where you are, then the live card (both faces of a double-faced one) beside its form. */
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8) var(--space-16)}
+.crumbs .save-state{margin-left:auto}
+.back-to-set{font-weight:700;overflow-wrap:anywhere}
+.crumb-step{display:flex;gap:var(--space-8)}
+.crumb-step a{display:inline-flex;align-items:center;min-height:var(--control-h);padding:.2rem .9rem;border:1px solid var(--line-2);border-radius:var(--radius-control);background:var(--ink-800);color:var(--text-muted);text-decoration:none;font-weight:600}
 .transfer-dialog form{margin:0;padding:var(--space-16);gap:var(--space-12)}
 .transfer-dialog h2{margin:0;font-size:var(--text-action)}
 .transfer-dialog footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--space-8)}
 .creator{display:grid;gap:var(--space-16);grid-template-columns:minmax(0,1fr)}
 .stage{display:grid;gap:var(--space-12);justify-items:center;align-content:start}
-.preview{width:min(100%,24rem)}
+.preview{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--space-12);width:min(100%,24rem)}
+.preview-face{min-width:0;border-radius:4.8% / 3.4%}
+/* Both faces are on show, so the form gets the width under them and the face it is editing is ringed. */
+.creator-double .preview{width:min(100%,46rem)}
+.creator-double .editing{width:min(100%,48rem);justify-self:center}
+.creator-double .preview-face.is-current{outline:2px solid var(--gold-hi);outline-offset:4px}
 .stage-actions{display:flex;gap:var(--space-8)}
 .card-form{display:grid;gap:var(--space-16)}
 .form-section{display:grid;gap:var(--space-12);min-width:0;margin:0;padding:var(--space-12);border:1px solid var(--line-1);border-radius:var(--radius-surface)}
 .form-section>legend{padding:0 var(--space-8);color:var(--gold);font-weight:700}
 .field-label{display:flex;justify-content:space-between;gap:var(--space-8)}
 .count{color:var(--text-faint);font-variant-numeric:tabular-nums}
-.type-picks{display:flex;flex-wrap:wrap;gap:var(--space-8)}
-.type-picks>.field-label{flex-basis:100%}
-.type-builder{display:grid;gap:var(--space-8)}
-.supplemental-types summary{cursor:pointer;color:var(--text-muted);font-size:var(--text-small)}
-.supplemental-types .type-picks{margin-top:var(--space-8)}
-.subtype-field{position:relative;display:grid;gap:var(--space-4)}
-.subtype-box{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8);min-height:var(--control-h);padding:var(--space-4) var(--space-8);border:1px solid var(--line-2);border-radius:var(--radius-control);background:var(--ink-800)}
-.subtype-box:focus-within{outline:2px solid var(--gold-hi);outline-offset:1px}
-.subtype-token{display:inline-flex;align-items:center;gap:var(--space-4);padding:.15rem .3rem .15rem .65rem;border-radius:var(--radius-chip);background:var(--ink-600);border:1px solid var(--line-2);font-size:var(--text-small);font-weight:600}
-.subtype-remove{min-height:0;width:22px;height:22px;padding:0;border-radius:50%;background:transparent;color:var(--text-muted);font-size:var(--text-action);line-height:1}
-.subtype-input{flex:1 1 8rem;min-width:0;padding:.4rem .2rem;border:0;background:transparent;outline:none}
-.subtype-input:focus-visible{outline:none}
-.subtype-options{position:absolute;z-index:5;top:100%;left:0;right:0;margin:var(--space-4) 0 0;padding:var(--space-4);list-style:none;max-height:15rem;overflow-y:auto;border:1px solid var(--line-2);border-radius:var(--radius-control);background:var(--ink-700);box-shadow:0 12px 30px var(--shadow-70)}
-.subtype-options[hidden]{display:none}
-.subtype-option{padding:.55rem .7rem;border-radius:var(--space-8);cursor:pointer}
-.subtype-option[aria-selected=true],.subtype-option:hover{background:var(--ink-600);color:var(--gold-hi)}
+/* The type line: one box holding a pill for each part, and the field the next is typed in. */
+.type-field{position:relative;display:grid;gap:.3rem;color:var(--text-muted);font-size:var(--text-small);font-weight:600}
+.type-box{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8);min-height:var(--control-h);padding:var(--space-4) var(--space-8);border:1px solid var(--line-2);border-radius:var(--radius-control);background:var(--ink-800);cursor:text}
+.type-box:focus-within{outline:2px solid var(--gold-hi);outline-offset:1px}
+.type-pill{display:inline-flex;align-items:center;gap:var(--space-4);padding:.15rem .3rem .15rem .65rem;border-radius:var(--radius-chip);background:var(--ink-600);border:1px solid var(--line-2);color:var(--text);font-size:var(--text-small);font-weight:600}
+.pill-supertype{border-color:var(--gold);color:var(--gold-hi)}
+.pill-type{border-color:var(--line-3)}
+.pill-remove{min-height:0;width:22px;height:22px;padding:0;border-radius:50%;background:transparent;color:var(--text-muted);font-size:var(--text-action);line-height:1}
+.type-input{flex:1 1 8rem;min-width:0;padding:.4rem .2rem;border:0;background:transparent;outline:none}
+.type-input:focus-visible{outline:none}
+/* Lists that float over the page, in the top layer, so no card or scroll box clips them. */
+.popup{position:fixed;inset:auto;margin:0;padding:var(--space-4);border:1px solid var(--line-2);border-radius:var(--radius-control);background:var(--ink-700);color:var(--text);box-shadow:0 12px 30px var(--shadow-70);overflow:auto;max-height:min(18rem,60vh);max-width:calc(100vw - 16px);font-size:var(--text-body);line-height:1.3;letter-spacing:normal;text-transform:none;font-weight:400;font-style:normal}
+.type-popup{min-width:12rem}
+.type-list{margin:0;padding:0;list-style:none}
+.type-option{display:flex;justify-content:space-between;gap:var(--space-16);padding:.55rem .7rem;border-radius:var(--space-8);cursor:pointer}
+.type-option small{color:var(--text-faint);font-size:var(--text-label);text-transform:uppercase;letter-spacing:.06em;align-self:center}
+.type-option.active,.type-option:hover{background:var(--ink-600);color:var(--gold-hi)}
 .rarity{display:flex;flex-wrap:wrap;gap:var(--space-8);min-width:0;margin:0;padding:0;border:0}
 .rarity>legend{padding:0;margin-bottom:var(--space-4);color:var(--text-muted);font-size:var(--text-small);font-weight:600}
 .rarity-option{position:relative;display:inline-flex;flex-direction:row;align-items:center;gap:var(--space-8);padding:.4rem .8rem;border:1px solid var(--line-2);border-radius:var(--radius-chip);color:var(--text-muted);text-transform:capitalize;cursor:pointer}
@@ -166,12 +183,15 @@
 .rarity-uncommon .rarity-pip{background:var(--rarity-uncommon)}
 .rarity-rare .rarity-pip{background:var(--rarity-rare)}
 .rarity-mythic .rarity-pip{background:var(--rarity-mythic)}
-.palette{display:grid;gap:var(--space-8)}
-.palette-hint{margin:0;color:var(--text-muted);font-size:var(--text-small)}
-.palette-keys{display:flex;flex-wrap:wrap;gap:var(--space-8)}
+/* Symbols: a list that opens at a `{` or from the button beside a field that takes them. */
+.symbol-popup{width:max-content;max-width:min(21rem,calc(100vw - 16px))}
+.symbol-list{display:flex;flex-wrap:wrap;gap:var(--space-4)}
 .symbol-key{display:grid;place-items:center;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;background:var(--ink-800);border:1px solid var(--line-2)}
 .symbol-key .mana{font-size:var(--text-action)}
-.symbol-key:disabled{opacity:.3}
+.symbol-key.active,.symbol-key:hover{border-color:var(--gold-hi);background:var(--ink-600)}
+.has-action{position:relative}
+.symbols-button{position:absolute;top:0;right:0;min-height:0;padding:.1rem .6rem;border-radius:var(--radius-chip);background:var(--ink-800);color:var(--text-muted);border:1px solid var(--line-2);font-size:var(--text-small);font-weight:600;letter-spacing:.08em}
+.has-action .field-label{padding-right:3.5rem}
 .art-row{display:grid;grid-template-columns:7.5rem minmax(0,1fr);gap:var(--space-12);align-items:center}
 .art-thumb{position:relative;aspect-ratio:2.1;border-radius:var(--radius-control);border:1px solid var(--line-2);background:repeating-linear-gradient(135deg,var(--art-placeholder) 0 8px,color-mix(in srgb,var(--art-placeholder) 85%,white) 8px 16px) center/cover}
 .art-crop input[type=range]{width:100%;padding:0;accent-color:var(--gold)}
@@ -183,8 +203,8 @@
 .file-button[aria-busy=true]{opacity:.6;pointer-events:none}
 .art-hint{flex-basis:100%;margin:0;font-size:var(--text-small)}
 @media(min-width:860px){
-  .creator{grid-template-columns:24rem minmax(0,1fr);align-items:start}
-  .stage{position:sticky;top:var(--space-16)}
+  .creator:not(.creator-double){grid-template-columns:24rem minmax(0,1fr);align-items:start}
+  .creator:not(.creator-double) .stage{position:sticky;top:var(--space-16)}
 }
 
 /* The Frame section of the card editor: a thumbnail of this card in each look,
@@ -216,6 +236,7 @@
 .structure-options label{flex:1;min-width:max-content}
 .structure-options label:has(small){flex-direction:column;align-items:start}
 .structure-options small{font-weight:400}
+.face-setup{display:grid;gap:var(--space-12);align-content:start}
 .face-structures{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:var(--space-12)}
 .template-setup{width:min(56rem,calc(100vw - 2rem))}
 .template-setup .looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(5rem,1fr))}
@@ -234,18 +255,10 @@
 .preview :is(.mtg-name,.mtg-type,.mtg-box,.mtg-pt,.mtg-foot):has(>.card-edit-target){z-index:4}
 .card-edit-target{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;background:transparent;border-radius:inherit;cursor:text}
 .card-edit-target:hover,.card-edit-target:focus-visible{outline:2px solid var(--gold-hi);outline-offset:-2px}
+.preview .mtg-pt:is(.is-editing,:has(>.card-edit-target)){z-index:6}
 .card-stat-empty{opacity:0}
 .card-stat-empty:hover,.card-stat-empty:focus-within{opacity:1}
 @media(hover:none){.card-stat-empty{opacity:1}}
-/* Editing in place: a real field standing where the printed text is, in the card's own type
-   (it is rendered inside the element that shows the text, so everything is inherited). */
-.card-inline{font:inherit;letter-spacing:inherit;line-height:inherit;color:inherit;text-align:inherit;background:transparent;border:0;border-radius:0;box-shadow:none;margin:0;padding:0;min-height:0;width:100%;min-width:0;outline:2px solid var(--gold-hi);outline-offset:2px}
-/* A single line sits inside a clipped plate, so its outline is drawn inside it. */
-input.card-inline{outline-offset:-2px;line-height:1.3}
-textarea.card-inline{display:block;resize:none;height:auto;max-height:100%}
-.card-inline-mana_cost{width:16cqw;text-align:right}
-.card-inline-flavor_text{font-style:italic;margin-top:.7em}
-.mtg-pt .card-inline{text-align:center}
 .is-editing .card-edit-target{display:none}
 
 .ai-tool,.ai-review{display:grid;gap:var(--space-8)}

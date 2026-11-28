@@ -6,9 +6,9 @@ const MISTY = "Misty Forest";
 async function cardInEditor(page) {
   await registerUser(page);
   const set = await (await page.request.post("/api/sets", { data: { name: "Free art", code: "FRE" } })).json();
-  await page.request.post(`/api/sets/${set.id}/cards`, { data: { name: "Needs a picture" } });
-  await page.goto(`/sets/${set.id}`);
-  await expect(page.locator(".filmstrip .mtg-card")).toHaveCount(1);
+  const card = await (await page.request.post(`/api/sets/${set.id}/cards`, { data: { name: "Needs a picture" } })).json();
+  await page.goto(`/sets/${set.id}/cards/${card.id}`);
+  await expect(page.locator(".preview .mtg-card")).toHaveCount(1);
   return set as { id: string };
 }
 
@@ -36,7 +36,7 @@ test("search the free art, pick one, and it arrives on the card with its credit"
   await results(page).first().click();
   await expect(dialog(page)).toHaveCount(0);
   await expect(page.locator(".preview .mtg-art")).toHaveClass(/has-art/);
-  await expect(page.locator(".filmstrip .mtg-art")).toHaveClass(/has-art/);
+  await expect(page.locator(".preview .mtg-art")).toHaveClass(/has-art/);
   // The artist line is filled in from the credit, and the licence is shown with the art.
   await expect(page.locator('input[name="artist"]')).toHaveValue("Jane Painter");
   await expect(page.locator(".preview .mtg-foot")).toContainText("Illus. Jane Painter");

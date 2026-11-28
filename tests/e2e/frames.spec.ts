@@ -1,5 +1,4 @@
 import { expect, test } from "./fixtures";
-import { expectLayout } from "./layout";
 
 const FRAMES = ["w", "u", "b", "r", "g", "gold", "artifact", "land", "colorless"];
 
@@ -74,16 +73,4 @@ test.describe("the standard look", () => {
     expect(overlaps).toEqual([]);
   });
 
-  test("the frames keep their look", async ({ page }) => {
-    await expectLayout(page, "frames-modern", [
-      ".frame-sample:first-child .mtg-card",
-      ".frame-sample:first-child .mtg-frame",
-      ".frame-sample:first-child .mtg-name",
-      ".frame-sample:first-child .mtg-art",
-      ".frame-sample:first-child .mtg-type",
-      ".frame-sample:first-child .mtg-box",
-      ".frame-sample:first-child .mtg-pt",
-      ".frame-sample:first-child .mtg-foot",
-    ]);
-  });
 });

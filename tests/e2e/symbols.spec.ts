@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
+import { typeLine, expectEditor } from "./cards";
 
 async function cardInEditor(page) {
   await registerUser(page);
@@ -9,7 +10,7 @@ async function cardInEditor(page) {
   await expect(page.locator("h1")).toBeVisible();
   await page.click(".add-card");
   await page.getByRole("button", { name: "Start editing" }).click();
-  await expect(page.locator(".filmstrip .mtg-card")).toHaveCount(1);
+  await expectEditor(page);
 }
 
 test("every symbol we claim to support has a glyph in the font", async ({ page }) => {
@@ -69,7 +70,7 @@ test("a card renders symbols in the cost and rules text", async ({ page }) => {
   await cardInEditor(page);
   await page.fill('input[name="name"]', "Prism Adept");
   await page.fill('input[name="mana_cost"]', "{2}{W/U}{G/P}");
-  await page.fill('input[name="type_line"]', "Creature — Human Wizard");
+  await typeLine(page, "Creature — Human Wizard");
   await page.fill('textarea[name="rules_text"]', "{T}: Add {R}, {G}, or {B}.\n{X}{U}{U}, {T}: Draw a card.");
   await page.click(".edit-template");
   await page.check('input[name="feature-power_toughness"]');
@@ -153,7 +154,7 @@ for (const [size, text] of Object.entries(SIZES)) {
     await cardInEditor(page);
     await page.fill('input[name="name"]', "Prism Adept");
     await page.fill('input[name="mana_cost"]', "{2}{W/U}{G}");
-    await page.fill('input[name="type_line"]', "Creature — Elf Druid");
+    await typeLine(page, "Creature — Elf Druid");
     await page.fill('textarea[name="rules_text"]', text);
     await expect(page.locator(".preview .mtg-rules .mana").first()).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
@@ -169,12 +170,14 @@ for (const [size, text] of Object.entries(SIZES)) {
   });
 }
 
-// A palette key has no letters to sit beside, so "centred" there is the middle of
-// the key, which is what the eye reads on a round button.
-const PALETTE_TOLERANCE = 0.5;
+// A key in the symbol popup has no letters to sit beside, so "centred" there is the
+// middle of the key, which is what the eye reads on a round button.
+const KEY_TOLERANCE = 0.5;
 
-test("a palette symbol sits in the middle of its key", async ({ page }) => {
+test("a symbol in the popup sits in the middle of its key", async ({ page }) => {
   await cardInEditor(page);
+  await page.getByRole("button", { name: "Insert a symbol into the rules text" }).click();
+  await expect(page.locator(".symbol-popup .symbol-key").first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   const offsets = await page.evaluate(() => {
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs in the browser, like the rest of this callback
@@ -187,10 +190,10 @@ test("a palette symbol sits in the middle of its key", async ({ page }) => {
       return { y: middle(symbol) - middle(button), x: middleX(symbol) - middleX(button) };
     });
   });
-  expect(offsets.length, "the palette has keys to measure").toBeGreaterThan(0);
+  expect(offsets.length, "the popup has keys to measure").toBeGreaterThan(0);
   for (const offset of offsets) {
-    expect(Math.abs(offset.y), `a palette symbol is ${offset.y.toFixed(2)}px off the middle of its key`).toBeLessThanOrEqual(PALETTE_TOLERANCE);
-    expect(Math.abs(offset.x), `a palette symbol is ${offset.x.toFixed(2)}px off the middle of its key`).toBeLessThanOrEqual(PALETTE_TOLERANCE);
+    expect(Math.abs(offset.y), `a popup symbol is ${offset.y.toFixed(2)}px off the middle of its key`).toBeLessThanOrEqual(KEY_TOLERANCE);
+    expect(Math.abs(offset.x), `a popup symbol is ${offset.x.toFixed(2)}px off the middle of its key`).toBeLessThanOrEqual(KEY_TOLERANCE);
   }
 });
 
@@ -207,4 +210,33 @@ test("a symbol is the size of the text beside it, so small text does not get a b
   expect(smallDisc).toBeLessThan(bigDisc);
   // The disc keeps its proportion to the text it stands in.
   expect(smallDisc / smallText).toBeCloseTo(bigDisc / bigText, 0);
+});
+
+test("a bare cost is read as symbols, keeping braces only where a symbol needs them", async ({ page }) => {
+  await page.goto("/");
+  const read = await page.evaluate(async () => {
+    const { bracedCost, costSymbols, symbolsMatching } = await import("/public/frame.js");
+    return {
+      bare: bracedCost("2uu").value,
+      kept: bracedCost("{10}{W/U}G").value,
+      spaces: bracedCost("1 G").value,
+      open: bracedCost("{W/").value,
+      caret: bracedCost("2U", 1).caret,
+      caretInBraces: bracedCost("{W/U}", 3).caret,
+      symbols: costSymbols("2WW"),
+      hybrids: symbolsMatching("w/", true),
+      either: symbolsMatching("uw", true),
+      none: symbolsMatching("", true),
+    };
+  });
+  expect(read.bare).toBe("{2}{U}{U}");
+  expect(read.kept).toBe("{10}{W/U}{G}");
+  expect(read.spaces).toBe("{1}{G}");
+  expect(read.open).toBe("{W/");
+  expect(read.caret).toBe(3);
+  expect(read.caretInBraces).toBe(3);
+  expect(read.symbols).toEqual(["2", "W", "W"]);
+  expect(read.hybrids).toEqual(["W/U", "W/B", "W/P", "W/U/P", "W/B/P"]);
+  expect(read.either).toContain("W/U");
+  expect(read.none).not.toContain("T");
 });

@@ -57,7 +57,7 @@ test("a Cockatrice file is previewed, then becomes a set you can open", async ({
   await expect(preview).toBeHidden();
   await page.click("#import-result a");
   await expect(page.locator("h1")).toHaveText("Imported Test Set");
-  await expect(page.locator(".strip-item")).toHaveCount(2);
+  await expect(page.locator(".card-grid .mtg-card")).toHaveCount(2);
 });
 
 test("Preview waits for the import form to be ready", async ({ page }) => {

@@ -51,8 +51,8 @@ Toolchain: Rust 1.90+ (edition 2024), bun 1.3.13, node 22 — see `.mise.toml`.
   `tests/frontend_assets.rs` fails on a raw colour anywhere else. `04-cards.css`
   is the one file exempt from the UI type scale: card faces size everything in
   `cqw`, a fraction of the card's own width.
-- **Snapshot geometry.** `expectLayout` in `tests/e2e/layout.ts` records boxes
-  and computed styles as JSON that diffs in review.
+- **Assert, don't snapshot.** Tests state what must be true (a box sits inside the
+  card, nothing scrolls sideways); none records numbers to diff.
 
 ## Notes
 
@@ -72,10 +72,10 @@ Toolchain: Rust 1.90+ (edition 2024), bun 1.3.13, node 22 — see `.mise.toml`.
   show only what is marked public, and never the owner's login name.
 - e2e tests sign in with `registerUser` from `tests/e2e/session.ts`; both
   projects share one server and database, so every name must be unique.
-- e2e geometry snapshots live under `tests/e2e/*-snapshots/json/`. Scope
-  `--update-snapshots` to the tests whose geometry is changing.
+- There is no snapshot testing: assert what must be true (a box is inside the card, nothing
+  scrolls sideways) rather than recording numbers to diff.
 - The `chromium-mobile` project emulates an iPhone 15/16 Pro, safe-area insets
-  included. Keep geometry tolerances when updating baselines.
+  included. Keep geometry tolerances tight.
 - Mana and tap symbols come from the vendored Mana font
   (`public/vendor/mana-v1-18-0.*`, licence notes in `MANA-LICENSE.md`). Its CSS
   is vendored as-is, so it is exempt from the raw-colour check. `SYMBOL_KEYS` in
@@ -89,10 +89,9 @@ Toolchain: Rust 1.90+ (edition 2024), bun 1.3.13, node 22 — see `.mise.toml`.
 - `public/type-data.js` (the lists the type line suggests from) is generated:
   `python3 scripts/fetch_types.py` refreshes it from Scryfall's public catalogs.
   Commit the diff; the app never calls Scryfall.
-- e2e fixtures that feed a **layout snapshot** must be deterministic in width,
-  not just unique: a random-length name or username wraps on a phone some of the
-  time and shifts every box below it. Use a short fixed name where the layout is
-  measured. `settle()` (in `rendering.ts`) runs before every snapshot helper.
+- e2e fixtures that a test measures should be deterministic in width: a random-length name
+  or username wraps on a phone some of the time and shifts every box below it. Use a short
+  fixed name where geometry is asserted.
 - The UI font is Bitter, vendored as variable woff2 subsets in
   `public/vendor/bitter-v42-*.woff2`. The version lives in the filename because
   the `@font-face` src sits in static CSS that `asset()` never rewrites — to

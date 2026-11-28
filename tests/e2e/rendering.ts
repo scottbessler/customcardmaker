@@ -86,16 +86,3 @@ export async function uncoveredGlyphs(page: Page): Promise<string[]> {
     return [...glyphs].filter((_, index) => !covered[index]);
   }, PINNED_GLYPHS);
 }
-
-/**
- * Waits until nothing about the page is still on its way: every web font
- * loaded (text that wraps differently in a fallback face moves everything below
- * it) and two frames painted. Every snapshot helper calls this first, so a spec
- * cannot measure a page that is about to change under it.
- */
-export async function settle(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  });
-}
