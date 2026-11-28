@@ -146,12 +146,15 @@ that changes behaviour, not here.
     - [x] Show power/toughness and loyalty together for creature planeswalkers (#24)
     - [x] delete what the above makes dead: the `.mtg-frame` grid, the `.lay-*` position group,
           and the per-look P/T overrides
+  - [x] Card setup chooses Standard, Split, or Double-faced. Each face of a
+        double-faced card can be Standard or Split (#36)
   - [ ] Later: flip layouts and custom templates per account (editor,
         per-account storage and validation on save)
 
 ## Untriaged Todos
 
-- [ ] typing mana symbols in mana cost field is annoying, lets only require curly braces for disambiguation like {W/U} and {10} and reuse symbol picker (tho make it more like a popup, including for the rules text)
+- [ ] Accept unbraced single-character mana costs and use braces for multi-character
+      symbols such as `{W/U}` and `{10}`
 - [ ] custom set symbols (upload a monochrome svg)
 - [x] AI background extension for full-card cropping (#35, #38)
 - [ ] set settings / overview should get its own page, this can be where we see a gallery of all cards in the set
