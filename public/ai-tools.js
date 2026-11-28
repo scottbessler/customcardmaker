@@ -2,7 +2,7 @@ import { html, useState } from "/public/vendor/htm-preact.js";
 import { api } from "/public/api.js";
 import { artUrl } from "/public/art.js";
 
-export function RulesCleanup({ text, onApply }) {
+export function RulesCleanup({ text, onApply, children }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [message, setMessage] = useState("");
@@ -22,9 +22,12 @@ export function RulesCleanup({ text, onApply }) {
   }
 
   return html`<div class="ai-tool">
-    <button type="button" class="quiet" disabled=${busy || !text.trim() || Boolean(result)} onClick=${suggest}>
-      ${busy ? "Suggesting…" : "Suggest cleanup"}
-    </button>
+    <div class="tool-buttons">
+      ${children}
+      <button type="button" class="quiet" disabled=${busy || !text.trim() || Boolean(result)} onClick=${suggest}>
+        ${busy ? "Suggesting…" : "Suggest cleanup"}
+      </button>
+    </div>
     ${message ? html`<p class="muted" role="status">${message}</p>` : null}
     ${result ? html`<div class="ai-review" aria-label="Rules text suggestion">
       <div class="ai-compare">

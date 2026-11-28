@@ -46,7 +46,7 @@ button.mtg-card{cursor:pointer}
 /* Reminder text — the words in parentheses — is printed in italics. */
 .mtg-rules .reminder{font-style:italic}
 .mtg-flavor{margin-top:auto;padding-top:.7em;font-style:italic}
-.mtg-pt{position:absolute;right:2cqw;bottom:-2.8cqw;min-width:15cqw;padding:.8cqw 2.6cqw;border-radius:2cqw;background-color:var(--box);background-image:linear-gradient(180deg,color-mix(in srgb,var(--box) 65%,white),var(--box) 55%,color-mix(in srgb,var(--box) 85%,var(--lo)));font-size:5cqw;font-weight:800;text-align:center;line-height:1.1;box-shadow:0 0 0 .5cqw var(--card-text),0 0 0 1cqw color-mix(in srgb,var(--lo) 55%,black),0 .6cqw .8cqw 1cqw var(--shadow-40)}
+.mtg-pt{position:absolute;right:2cqw;bottom:-2.8cqw;min-width:15cqw;padding:.8cqw 2.6cqw;border-radius:2cqw;background-color:var(--box);background-image:linear-gradient(180deg,color-mix(in srgb,var(--box) 65%,white),var(--box) 55%,color-mix(in srgb,var(--box) 85%,var(--lo)));font-size:5cqw;font-weight:650;text-align:center;line-height:1.1;box-shadow:0 0 0 .5cqw var(--card-text),0 0 0 1cqw color-mix(in srgb,var(--lo) 55%,black),0 .6cqw .8cqw 1cqw var(--shadow-40)}
 .mtg-foot{position:absolute;left:2cqw;right:19cqw;bottom:-6.1cqw;display:flex;flex-direction:column;align-items:flex-start;gap:.5cqw;color:var(--card-foot-ink);font-size:2.5cqw;font-weight:700;line-height:1;letter-spacing:.02em;white-space:nowrap}
 .mtg-foot span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 /* Symbols are the Mana font's (vendor/mana-*.css); here they only take the
@@ -129,7 +129,7 @@ button.mtg-card{cursor:pointer}
   border-radius:1.6cqw;
   background-image:url(../textures/paper-grain-v1.webp),linear-gradient(180deg,color-mix(in srgb,var(--box) 78%,var(--white)),var(--box) 58%,color-mix(in srgb,var(--box) 88%,var(--lo)));
   background-size:40cqw 40cqw,100% 100%;
-  box-shadow:0 0 0 .35cqw color-mix(in srgb,var(--lo) 35%,var(--card-border)),inset 0 .25cqw color-mix(in srgb,var(--white) 75%,transparent),inset 0 -.25cqw color-mix(in srgb,var(--lo) 50%,transparent);
+  box-shadow:inset 0 0 0 .24cqw var(--card-border),inset 0 .42cqw color-mix(in srgb,var(--white) 58%,transparent);
 }
 .lay-modern:not(.art-card) .mtg-title{font-size:5.1cqw}
 .lay-modern:not(.art-card) .mtg-type span{font-size:4.45cqw}
@@ -147,6 +147,15 @@ button.mtg-card{cursor:pointer}
   background-image:url(../textures/paper-grain-v1.webp),radial-gradient(ellipse at 42% 32%,var(--box),color-mix(in srgb,var(--box) 89%,var(--lo)));
   background-size:40cqw 40cqw,100% 100%;
   box-shadow:0 0 0 .34cqw var(--card-border),inset 0 0 0 .18cqw color-mix(in srgb,var(--white) 65%,transparent);
+}
+/* Keep the rules panel inside the surround, clear of the printed footer. */
+.mtg-card.lay-modern:not(.art-card) .mtg-box{
+  max-height:calc(100% - var(--part-top) - 1cqw);
+  box-shadow:inset 0 0 0 .24cqw var(--card-border);
+}
+.mtg-card.lay-modern:not(.art-card) .mtg-box.is-editing{
+  outline-width:.32cqw;
+  outline-offset:-.56cqw;
 }
 .mtg-card:not(.art-card) .mtg-art{
   box-shadow:0 0 0 .33cqw var(--card-border),0 0 0 .62cqw color-mix(in srgb,var(--hi) 65%,var(--lo));
@@ -192,7 +201,7 @@ button.mtg-card{cursor:pointer}
 .lay-planeswalker .mtg-name{padding:0 3.4cqw}
 .lay-planeswalker .mtg-type{padding:0 3.4cqw}
 .lay-planeswalker .mtg-box{padding:1.6cqw 3cqw 1.6cqw 1.4cqw}
-.lay-planeswalker .mtg-loyalty{min-width:0;padding:0;display:flex;align-items:center;justify-content:center;font-size:6cqw;border-radius:1.4cqw}
+.lay-planeswalker .mtg-pt{min-width:0;padding:0;display:flex;align-items:center;justify-content:center;font-size:4.65cqw;border-radius:1.4cqw}
 .lay-planeswalker:has(.mtg-pt:not(.mtg-loyalty)) .mtg-foot{right:46cqw}
 /* Saga: chapters down the left, art on the right, the type line across the foot. */
 .lay-saga .mtg-name{padding:0 3.4cqw}
@@ -275,7 +284,8 @@ textarea.card-inline{display:block;flex:none;resize:none;overflow:hidden;height:
 .swap-live{display:contents}
 .mtg-artist{display:flex;align-items:baseline;gap:.5cqw;min-width:0}
 .illus{font-style:normal}
-.mtg-foot .card-inline{width:100%;margin:0;padding:0;line-height:1;height:1.15em}
+.mtg-foot .card-inline{width:auto;field-sizing:content;min-width:8cqw;margin:0;padding:0;line-height:1;height:1.15em}
+.mtg-foot .card-inline:hover,.mtg-foot .card-inline:focus{background:transparent;box-shadow:inset 0 -.16em color-mix(in srgb,var(--card-foot-ink) 45%,transparent)}
 /* Bold, italic and underline as asked for in rules and flavor text. */
 .fmt-b{font-weight:800}
 .fmt-i{font-style:italic}

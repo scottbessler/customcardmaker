@@ -56,7 +56,7 @@ function Chapters({ text }) {
 const place = ({ x, y, w, h }) =>
   w == null || h == null
     ? `position:absolute;right:calc(100cqw - var(--fx) - ${x}cqw);bottom:calc(var(--card-h) - var(--fb) - ${y}cqw);left:auto;top:auto`
-    : `position:absolute;left:calc(${x}cqw - var(--fx));top:calc(${y}cqw - var(--fy));width:${w}cqw;height:${h}cqw;right:auto;bottom:auto`;
+    : `position:absolute;left:calc(${x}cqw - var(--fx));--part-top:calc(${y}cqw - var(--fy));top:var(--part-top);width:${w}cqw;height:${h}cqw;right:auto;bottom:auto`;
 
 /** The rules text, read the way a template says (plain, as a planeswalker's abilities, a saga's chapters). */
 function Rules({ card, as }) {

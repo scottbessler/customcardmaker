@@ -154,6 +154,9 @@ test("a standard card is split the way a real one is", async ({ page }) => {
   expect(at(r.y), "the text box's top").toBeGreaterThan(0.58);
   expect(at(r.y + r.height), "the text box's bottom").toBeLessThan(0.97);
   expect(a.height, "the art is taller than the text box").toBeGreaterThan(r.height);
+  const [frame, footer] = await Promise.all([".mtg-frame", ".mtg-foot"].map(async (part) => (await card.locator(part).boundingBox())!));
+  expect(frame.y + frame.height - (r.y + r.height), "text box clears the lower frame edge").toBeGreaterThan(c.width * 0.008);
+  expect(footer.y - (r.y + r.height), "editable footer clears the rules box").toBeGreaterThan(c.width * 0.01);
   await expect(page.locator(".preview .mtg-pt")).toHaveText("2/2");
   await expect(page.locator(".save-state")).toHaveText(/Saved/);
 
@@ -180,6 +183,9 @@ test("a creature planeswalker draws both stats without overlapping badges or foo
   await expect(power).toHaveText("2/3");
   await expect(loyalty).toHaveText("4");
   const [pt, badge, footer] = await Promise.all([power, loyalty, preview.locator(".mtg-foot")].map(async (part) => (await part.boundingBox())!));
+  expect(pt.width).toBeCloseTo(badge.width);
+  expect(pt.height).toBeCloseTo(badge.height);
+  expect(pt.y).toBeCloseTo(badge.y);
   expect(pt.x + pt.width).toBeLessThan(badge.x);
   expect(footer.x + footer.width).toBeLessThan(pt.x);
 });

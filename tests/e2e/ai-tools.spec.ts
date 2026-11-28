@@ -12,6 +12,16 @@ test("rules cleanup previews wording and only applies it when accepted", async (
   await openCard(page);
   const rules = page.locator(".preview .mtg-rules");
   const suggest = page.getByRole("button", { name: "Suggest cleanup" });
+  const actions = page.locator(".tool-buttons");
+  await expect(actions.getByRole("button")).toHaveCount(5);
+  const boxes = await actions.getByRole("button").evaluateAll((buttons) =>
+    buttons.map((button) => ({ width: button.getBoundingClientRect().width, top: button.getBoundingClientRect().top })));
+  const room = (await actions.boundingBox())!.width;
+  const widths = boxes.map(({ width }) => width);
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(0.1);
+  const rows = new Set(boxes.map(({ top }) => top)).size;
+  if (room >= 632) expect(rows).toBe(1);
+  else expect(rows).toBeGreaterThan(1);
   await suggest.click();
   const review = page.locator(".ai-review");
   await expect(review).toContainText("{T}: Draw a card.");
