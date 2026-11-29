@@ -169,11 +169,11 @@ button.mtg-card{cursor:pointer}
 .mtg-card:not(.art-card) .mtg-art{
   box-shadow:0 0 0 .33cqw var(--card-border),0 0 0 .62cqw color-mix(in srgb,var(--hi) 65%,var(--lo));
 }
-/* A legendary card is gold. Printed ones keep the card's colour only as an edge (a fringe on the outside of the rails, a
+/* A legendary card of several colours is gold. Printed ones keep the card's colour only as an edge (a fringe on the outside of the rails, a
    line round each plate, the horns above the name) and make the rest, the rails and all the plates, bevelled gold.
    `--accent-*` is the card's colour, kept before the frame's own `--hi`/`--lo` are turned to gold for everything inside it. */
 .treatment-legendary:not(.art-card){--accent-hi:var(--hi);--accent-lo:var(--lo)}
-.treatment-legendary:not(.art-card) .mtg-frame{
+.treatment-legendary.frame-gold:not(.art-card) .mtg-frame{
   --hi:var(--frame-gold-hi);--lo:var(--frame-gold-lo);
   --plate-lit:color-mix(in srgb,var(--white) 82%,transparent);
   --plate-dim:color-mix(in srgb,var(--lo) 60%,transparent);
@@ -182,8 +182,8 @@ button.mtg-card{cursor:pointer}
     linear-gradient(180deg,color-mix(in srgb,var(--hi) 55%,var(--white)),var(--hi) 42%,color-mix(in srgb,var(--lo) 80%,var(--hi)) 100%);
   box-shadow:inset 0 0 0 .3cqw var(--card-border),inset 0 0 0 1cqw var(--accent-lo),inset 0 0 0 1.28cqw var(--card-border);
 }
-.treatment-legendary:not(.art-card) .mtg-box{box-shadow:inset 0 0 0 .24cqw var(--card-border),inset 0 0 3.4cqw color-mix(in srgb,var(--accent-lo) 40%,transparent)}
-.treatment-legendary:not(.art-card) :is(.mtg-name,.mtg-type,.mtg-pt){
+.treatment-legendary.frame-gold:not(.art-card) .mtg-box{box-shadow:inset 0 0 0 .24cqw var(--card-border),inset 0 0 3.4cqw color-mix(in srgb,var(--accent-lo) 40%,transparent)}
+.treatment-legendary.frame-gold:not(.art-card) :is(.mtg-name,.mtg-type,.mtg-pt){
   background-image:var(--gold-face);background-size:100% 100%;background-color:var(--hi);
 }
 /* The horns over the name: the card's colour rising at both corners and dipping to a small crest in the middle, a
@@ -199,6 +199,9 @@ button.mtg-card{cursor:pointer}
 }
 .treatment-legendary:not(.art-card) .mtg-name:not([data-part-face=half])::after{
   top:-5.5cqw;left:-1.9cqw;width:calc(100% + 3.8cqw);height:6.2cqw;
+  background:linear-gradient(90deg,var(--lo),var(--hi) 16%,color-mix(in srgb,var(--hi) 60%,var(--white)) 50%,var(--hi) 84%,var(--lo));
+}
+.treatment-legendary.frame-gold:not(.art-card) .mtg-name:not([data-part-face=half])::after{
   background:linear-gradient(90deg,var(--accent-lo),var(--accent-hi) 14%,var(--frame-gold-hi) 34%,var(--frame-gold-lo) 50%,var(--frame-gold-hi) 66%,var(--accent-hi) 86%,var(--accent-lo));
 }
 .treatment-enchantment{
@@ -342,3 +345,43 @@ textarea.card-inline{display:block;flex:none;resize:none;overflow:hidden;height:
 .fmt-b{font-weight:800}
 .fmt-i{font-style:italic}
 .fmt-u{text-decoration:underline}
+
+/* ---- The standard look, from bitmap frame parts ---------------------------------------------------------------
+   `public/frames/nexus-v1/` holds the parts of a printed frame as pictures (NEXUS-ASSETS.md says where they come
+   from): the metal border with its art window, the coloured pins round the plates and text box, the tinted
+   texture that fills them, the legendary crown and the power/toughness plate. They are drawn to this template's
+   places (`modern.xml`), so the frame is the border and pins on the frame element, the crown laid over them, and
+   each plate and the text box a window onto the texture, offset by where it stands so the tint runs across the
+   card as it does on a printed one. The parts are handed in as `--nx-*` by `card-face.js`. Whole-card pictures and
+   the other layouts keep the drawn look above. */
+.mtg-card.lay-modern:not(.art-card){--fx:3.833cqw;--fy:3.833cqw;--fb:10.5cqw}
+.mtg-card.lay-modern:not(.art-card) .mtg-frame{
+  inset:var(--fy) var(--fx) var(--fb);border-radius:0;box-shadow:none;
+  background:var(--nx-pins) 0 0/100% 100% no-repeat,linear-gradient(var(--card-border),var(--card-border)) 50% 100%/13cqw 2.6cqw no-repeat,var(--nx-border) 0 0/100% 100% no-repeat;
+}
+.mtg-card.lay-modern:not(.art-card) .mtg-frame::before{content:none}
+.mtg-card.lay-modern.treatment-legendary:not(.art-card) .mtg-frame::before{
+  content:"";position:absolute;pointer-events:none;inset:auto;
+  left:calc(-1 * var(--fx));top:calc(-1 * var(--fy));width:100cqw;height:41.667cqw;
+  background:var(--nx-crown) 0 0/100% 100% no-repeat;border-radius:0;
+}
+.mtg-card.lay-modern:not(.art-card) :is(.mtg-name,.mtg-type,.mtg-box){
+  --window:var(--nx-text) calc(-1 * var(--part-left)) calc(-1 * var(--part-top))/92.333cqw 125.667cqw no-repeat;
+  background:var(--window);background-origin:border-box;background-clip:padding-box;
+  box-shadow:none;box-sizing:border-box;
+}
+.mtg-card.lay-modern:not(.art-card) :is(.mtg-name,.mtg-type,.mtg-box):not(.is-editing){outline:none}
+.mtg-card.lay-modern:not(.art-card) .mtg-foot{right:22cqw}
+.mtg-card.lay-modern:not(.art-card) :is(.mtg-name,.mtg-type){
+  border:1cqw solid transparent;border-radius:4.9cqw 4.9cqw 1.2cqw 1.2cqw;padding:0 2.2cqw;
+}
+.mtg-card.lay-modern:not(.art-card) .mtg-box{border:0;border-radius:0 0 .8cqw .8cqw;padding:2.2cqw 2.6cqw;max-height:none}
+.mtg-card.lay-modern:not(.art-card) :is(.mtg-name,.mtg-type,.mtg-box)::before,
+.mtg-card.lay-modern:not(.art-card) :is(.mtg-name,.mtg-type,.mtg-box)::after{content:none}
+.mtg-card.lay-modern:not(.art-card) .mtg-art{box-shadow:none;border-radius:0}
+.mtg-card.lay-modern:not(.art-card) .mtg-pt{
+  min-width:18.8cqw;min-height:11.2cqw;padding:0 2cqw;border-radius:0;box-shadow:none;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--nx-pt) 0 0/100% 100% no-repeat;font-size:5.6cqw;
+}
+.mtg-card.lay-modern:not(.art-card) .mtg-pt:has(.card-inline){padding:0 2cqw}

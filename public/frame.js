@@ -67,6 +67,15 @@ export function frameOf(card) {
   return "colorless";
 }
 
+/** The bitmap frame parts for a frame, by name: which metal, and for two colours which pair (the gradient on the plates). */
+const PAIRS = { WU: "white-blue", WB: "white-black", UB: "blue-black", UR: "blue-red", BR: "black-red", BG: "black-green", WR: "red-white", RG: "red-green", WG: "green-white", UG: "green-blue" };
+const FRAME_FILES = { w: "white", u: "blue", b: "black", r: "red", g: "green", gold: "gold", artifact: "artifact", land: "land", colorless: "colorless" };
+export function frameFiles(card, frame) {
+  const base = FRAME_FILES[frame] ?? "colorless";
+  const colors = colorsOf(card.mana_cost);
+  return { base, pair: frame === "gold" && colors.length === 2 ? PAIRS[colors.join("")] ?? base : base };
+}
+
 /** `{T}` and `{2}{G}` inside prose -> [{text}, {symbol}, ...]. */
 export function tokenize(line) {
   const tokens = [];
