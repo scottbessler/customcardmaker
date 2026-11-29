@@ -17,7 +17,7 @@ async function newCard(page) {
 
 const main = (page) => page.locator('.preview input[name="type_main"]');
 const sub = (page) => page.locator('.preview input[name="type_sub"]');
-const options = (page) => page.locator(".type-popup:popover-open .type-option");
+const options = (page) => page.locator(".type-popup .type-option");
 const mainPills = (page) => page.locator(".preview .type-words-main .type-pill");
 const subPills = (page) => page.locator(".preview .type-words-sub .type-pill");
 

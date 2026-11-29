@@ -225,7 +225,7 @@ function ReminderPicker({ el, anchor, onDone }) {
   const done = () => { onDone(); el.focus(); };
   return html`<${Popup} anchor=${anchor} open=${true} class="reminder-popup" label="Reminder text">
     <input ref=${filter} class="reminder-filter" name="reminder-filter" placeholder="Filter keywords" autocomplete="off"
-      aria-label="Filter keywords" value=${query} onInput=${(event) => setQuery(event.currentTarget.value)}
+      aria-label="Filter keywords" value=${query} onBlur=${(event) => { if (!event.relatedTarget?.closest?.(".reminder-popup")) onDone(); }} onInput=${(event) => setQuery(event.currentTarget.value)}
       onKeyDown=${(event) => {
         if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); done(); }
         if (event.key === "Enter" && found[0]) { event.preventDefault(); type(el, `${found[0][0]} (${found[0][1]})`); done(); }
@@ -242,7 +242,7 @@ function ReminderPicker({ el, anchor, onDone }) {
  * underline, a dash, a bullet, and (for rules) symbols and reminder text. It never takes the
  * caret: a press on it is a press on the text.
  */
-export function TextToolbar({ el, rules, onSymbols }) {
+export function TextToolbar({ el, rules, onSymbols, style }) {
   const [picking, setPicking] = useState(false);
   // Ctrl or Cmd with B, I or U wraps what is selected, as in any text editor.
   useEffect(() => {
@@ -260,10 +260,10 @@ export function TextToolbar({ el, rules, onSymbols }) {
   if (!el) return null;
   const button = (label, title, run, extra = {}) => html`<button type="button" class=${`text-tool tool-${extra.id ?? label}`} title=${title}
     aria-label=${title} onMouseDown=${prevent} onClick=${run}>${label}</button>`;
-  // Just under the text box it is for. Over it, the bar would cover the type line above it; the
-  // footer it covers instead is not what is being edited.
+  // Pinned to the card, standing on the top edge of the text box it is for (`style` is the box's own
+  // place), so it is where the text is whatever the page or the keyboard is doing.
   const under = el.closest(".mtg-box") ?? el;
-  return html`<${Popup} anchor=${under} open=${true} class="text-toolbar" label="Text formatting">
+  return html`<div class="text-toolbar" style=${style}>
     <div class="text-tools" role="toolbar" aria-label="Text formatting">
       ${button("B", "Bold (Ctrl+B)", () => wrap(el, "b"), { id: "b" })}
       ${button("I", "Italic (Ctrl+I)", () => wrap(el, "i"), { id: "i" })}
@@ -273,5 +273,5 @@ export function TextToolbar({ el, rules, onSymbols }) {
       ${rules ? button("{ }", "Symbols", () => onSymbols(el), { id: "symbols" }) : null}
       ${rules ? button("Aa", "Reminder text", () => setPicking(true), { id: "reminder" }) : null}
     </div>
-  </${Popup}>${picking ? html`<${ReminderPicker} el=${el} anchor=${under} onDone=${() => setPicking(false)} />` : null}`;
+  </div>${picking ? html`<${ReminderPicker} el=${el} anchor=${under} onDone=${() => setPicking(false)} />` : null}`;
 }

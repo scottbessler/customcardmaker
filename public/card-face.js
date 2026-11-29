@@ -1,6 +1,6 @@
 import { html, useLayoutEffect, useRef, useState } from "/public/vendor/htm-preact.js";
 import { artBackground, artUrl } from "/public/art.js";
-import { Popup, TextToolbar, useFieldHelp } from "/public/field-help.js";
+import { TextToolbar, useFieldHelp } from "/public/field-help.js";
 import { Mana } from "/public/mana.js";
 import { abilities, chapters, costSymbols, formatted, frameFiles, frameOf, reminders, rulesSize, tokenize } from "/public/frame.js";
 import { SEPARATOR_PATTERN, buildTypeLine, featuresFor, kindOf, parseTypeLine, suggestTypes, withWord } from "/public/types.js";
@@ -65,7 +65,7 @@ function framePictures(card, frame, doubleFaced) {
 const place = ({ x, y, w, h }) =>
   w == null || h == null
     ? `position:absolute;right:calc(100cqw - var(--fx) - ${x}cqw);bottom:calc(var(--card-h) - var(--fb) - ${y}cqw);left:auto;top:auto`
-    : `position:absolute;left:calc(${x}cqw - var(--fx));--part-left:calc(${x}cqw - var(--fx));--part-top:calc(${y}cqw - var(--fy));top:var(--part-top);width:${w}cqw;height:${h}cqw;right:auto;bottom:auto`;
+    : `position:absolute;left:calc(${x}cqw - var(--fx));--part-left:calc(${x}cqw - var(--fx));--part-top:calc(${y}cqw - var(--fy));--part-w:${w}cqw;--part-h:${h}cqw;top:var(--part-top);width:${w}cqw;height:${h}cqw;right:auto;bottom:auto`;
 
 /** The rules text, read the way a template says (plain, as a planeswalker's abilities, a saga's chapters). */
 function Rules({ card, as }) {
@@ -182,6 +182,12 @@ function TypeWords({ edit, part, autofocus = false }) {
     if (parts[last].length) commit({ ...parts, [last]: parts[last].slice(0, -1) });
   };
 
+  // The suggestions stand under the type line, inside the card (see `.type-popup`), not floating over the page.
+  const list = options.length ? html`<ul class="type-popup" role="listbox" aria-label="Type suggestions">
+    ${options.map(({ name, kind }, index) => html`<li role="option" class=${`type-option${index === active ? " active" : ""}`}
+      aria-selected=${String(index === active)} onMouseDown=${(event) => event.preventDefault()} onClick=${() => { add({ name, kind }); input.current?.focus(); }}>${name}<small>${kind}</small></li>`)}
+  </ul>` : null;
+
   return html`<span class=${`type-words type-words-${part}`} ref=${box} onClick=${(event) => { if (event.target === event.currentTarget) input.current?.focus(); }}>
     ${words.map(([kind, name]) => html`<span class=${`type-pill pill-${kind}`} key=${`${kind}-${name}`}>${name}<button type="button"
       class="pill-remove" tabindex="-1" aria-label=${`Remove ${name}`} onMouseDown=${(event) => event.preventDefault()}
@@ -223,13 +229,8 @@ function TypeWords({ edit, part, autofocus = false }) {
       }}
       onFocus=${() => edit.touch()}
       onBlur=${() => { setOpen(false); addTyped(query); reset(); }} />
-    <${Popup} anchor=${box.current?.closest(".mtg-type") ?? box.current} open=${options.length > 0} class="type-popup" label="Type suggestions">
-      <ul class="type-list" role="listbox" aria-label="Type suggestions">
-        ${options.map(({ name, kind }, index) => html`<li role="option" class=${`type-option${index === active ? " active" : ""}`}
-          aria-selected=${String(index === active)} onMouseDown=${(event) => event.preventDefault()} onClick=${() => { add({ name, kind }); input.current?.focus(); }}>${name}<small>${kind}</small></li>`)}
-      </ul>
-    <//>
-  </span>`;
+  </span>
+  ${list}`;
 }
 
 /** Power and toughness as the two fields they are, either side of a slash; loyalty and defense are one. */
@@ -259,21 +260,20 @@ function Swap({ edit, group, children, edited }) {
   return html`<span class="swap-live" onfocusout=${(event) => {
     // Opening swaps out the button that was clicked, which loses focus on its way out; that is not leaving.
     if (event.target.classList.contains("card-edit-target")) return;
+    // The bar of tools and its lists stand beside the box, not in it, but belong to its edit.
+    if (event.relatedTarget?.closest?.(".text-toolbar, .reminder-popup")) return;
     if (!event.currentTarget.contains(event.relatedTarget)) edit.close(group);
   }}>${edited}</span>`;
 }
 
 /**
- * The rules and flavor text being edited, and the one bar of tools over whichever has the caret.
- * Symbols are for the rules only.
+ * The rules and flavor text being edited. The one bar of tools over whichever has the caret is
+ * drawn by `Part`, which stands it on the box. Symbols are for the rules only.
  */
-function TextEditing({ edit, rules, flavor }) {
-  const [caret, setCaret] = useState(null);
-  const symbols = useRef(null);
+function TextEditing({ edit, rules, flavor, onCaret, symbols }) {
   return html`${rules ? html`<${Inline} edit=${edit} name="rules_text" multiline group="text" autofocus placeholder="Rules text"
-      onCaret=${setCaret} expose=${(openAt) => { symbols.current = openAt; }} />` : null}
-    ${flavor ? html`<${Inline} edit=${edit} name="flavor_text" multiline group="text" autofocus=${!rules} placeholder="Flavor text" onCaret=${setCaret} />` : null}
-    <${TextToolbar} el=${caret} rules=${caret?.name === "rules_text"} onSymbols=${(el) => symbols.current?.(el)} />`;
+      onCaret=${onCaret} expose=${(openAt) => { symbols.current = openAt; }} />` : null}
+    ${flavor ? html`<${Inline} edit=${edit} name="flavor_text" multiline group="text" autofocus=${!rules} placeholder="Flavor text" onCaret=${onCaret} />` : null}`;
 }
 
 /**
@@ -282,6 +282,9 @@ function TextEditing({ edit, rules, flavor }) {
  */
 function Part({ part, card, turned, marker, symbol, symbolMask, editPart }) {
   const style = place(part);
+  // Which of a text box's fields has the caret, for the bar of tools that stands on it.
+  const [caret, setCaret] = useState(null);
+  const symbols = useRef(null);
   const source = part.face === "half" && card.half ? card.half : card;
   const field = (name) => part.fields.find((f) => f.name === name);
   if (part.tag === "art") {
@@ -316,14 +319,15 @@ function Part({ part, card, turned, marker, symbol, symbolMask, editPart }) {
     const active = edit?.active("text");
     return html`<div class=${`mtg-box${active ? " is-editing" : ""}`} data-part-face=${part.face ?? undefined} style=${style}>
       <${Swap} edit=${edit} group="text" edited=${html`<div class="mtg-rules" style=${`--rules-size:${rulesSize(source)}cqw`}>
-        <${TextEditing} edit=${edit} rules=${rules} flavor=${flavor} />
+        <${TextEditing} edit=${edit} rules=${rules} flavor=${flavor} onCaret=${setCaret} symbols=${symbols} />
       </div>`}>
         <div class="mtg-rules" style=${`--rules-size:${rulesSize(source)}cqw`}>
           ${rules ? html`<${Rules} card=${source} as=${rules.as} />` : null}
           ${lines.length ? html`<div class="mtg-flavor">${lines.map((text) => html`<${Line} text=${text} />`)}</div>` : null}
         </div>
       <//>
-    </div>`;
+    </div>${active && caret ? html`<${TextToolbar} el=${caret} rules=${caret.name === "rules_text"} onSymbols=${(el) => symbols.current?.(el)}
+      style=${`${style};height:auto`} />` : null}`;
   }
   // A stat: the first of its fields the card has. On an editable card it is always its inputs, and
   // so is there to be filled in; printed, only if there is a value.
