@@ -91,8 +91,8 @@ nothing about real Magic cards.
   shows a colour chip for each frame colour plus Auto, in the Frame dialog. An unknown template or frame is a
   400. The gallery draws a public set with its default. (`src/card.rs`, `public/card-face.js`)
 - **R15.** Rules text starts at the top of its box and flavor text sits at the bottom of it. Native frames use layered
-  texture and highlights. Legendary adds a wide, spiked crown (a shaped mask in the frame's metal, with a dark outline and a gem) standing out of the name plate onto the border, with a keyline round the plates and a metal sheen on the frame, Enchantment a luminous frame,
-  Artifact a double art rim. Treatments combine and follow the card type line
+  texture and highlights. Legendary makes the rails and the name, type and power/toughness plates bevelled gold, keeping the card's colour as an edge (a fringe on the rails, a line round each plate), with curved horns in that colour rising over the name plate. Plates are raised in every frame: a keyline, a lit top and left edge, a shaded bottom and right, a shadow on the frame under them. Enchantment a luminous frame,
+  Artifact brushed metal with rivets in the corners and plates cut from it. Treatments combine and follow the card type line
   independently of frame colour. Set settings choose a rarity-coloured mark
   shared by the editor and public gallery. A custom monochrome SVG overrides
   the preset until removed. Only static SVG shapes are accepted. The SVG

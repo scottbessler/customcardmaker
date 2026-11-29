@@ -523,7 +523,7 @@ test("the art control is unseen until the pointer is on the art, then it says wh
   await expect(page.getByRole("dialog", { name: "Card art" })).toBeVisible();
 });
 
-test("a legendary card wears a crown that rises out of its frame, and others do not", async ({ page }) => {
+test("a legendary card is gold and wears horns that rise out of its frame, and others do not", async ({ page }) => {
   await createSet(page);
   await addCard(page);
   const name = page.locator(".preview .mtg-name");
@@ -538,7 +538,11 @@ test("a legendary card wears a crown that rises out of its frame, and others do 
   expect(body.height, "tall enough to read as a crown").toBeGreaterThan(width * 0.05);
   expect(body.top, "standing up out of the name plate").toBeLessThan(-width * 0.05);
   expect(outline.height, "with an outline behind it").toBeGreaterThan(body.height);
-  await expect(name, "a keyline round the plate").toHaveCSS("outline-style", "solid");
+  const gold = await name.evaluate((el) => {
+    const [r, , b] = getComputedStyle(el).backgroundColor.match(/\d+(\.\d+)?/g)!.map(Number);
+    return r - b;
+  });
+  expect(gold, "the plates are gold, with the card's colour kept as an edge").toBeGreaterThan(60);
 });
 
 test("the type suggestions sit right under the type line, and follow it as the page scrolls", async ({ page }) => {
