@@ -89,7 +89,7 @@ test("the set has one look, and a card that names its own layout keeps it", asyn
   await expect(page.locator(".card-grid .mtg-card.lay-modern")).toHaveCount(2);
 
   // The set's default is the one look, and only a look may be chosen.
-  await expect(page.locator('select[name="default-template"] option')).toHaveText(["Modern"]);
+  await expect(page.locator('select[name="default-template"] option')).toHaveText(["Basic"]);
 
   // A card that names a layout is drawn by it, and stays that way across a reload.
   await gridCards(page).first().click();
@@ -176,7 +176,7 @@ test("Card setup then offers a template, and only those that fit the structure c
   // One face: the single-faced templates, and none that need a second half.
   const single = (await names(setup)).map((name) => name.trim());
   expect(single).toContain("Saga");
-  expect(single).toContain("Modern");
+  expect(single).toContain("Basic");
   expect(single).not.toContain("Split");
   expect(single).not.toContain("Adventure");
   await expect(setup.getByRole("group", { name: "Template" }).getByRole("radio").first()).toBeChecked();
