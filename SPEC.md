@@ -90,20 +90,15 @@ nothing about real Magic cards.
   warns before applying a change that removes a face or half. The editor
   shows a colour chip for each frame colour plus Auto, in the Frame dialog. An unknown template or frame is a
   400. The gallery draws a public set with its default. (`src/card.rs`, `public/card-face.js`)
-- **R15.** Rules text starts at the top of its box and flavor text sits at the bottom of it. The Basic look takes
-  its metal from pictures of a printed frame (`public/frames/nexus-v1/`, with where they came from and the rights
-  in `NEXUS-ASSETS.md`): the border and its art window, the tint under the plates and text box, and the legendary
-  crown. There is one set per frame colour (white, blue, black, red, green, gold, colorless, artifact, land) and,
-  for a card of exactly two colours, the tint and crown of that pair. Everything else is CSS: the name and type
-  plates, the rim of colour (`--pin-*` tokens; from one colour to the other for a pair) round them and down the
-  rails, and the power/toughness plate. The template places the parts where the pictures put their window
-  (`modern.xml`); each plate and the text box is a window onto the tint, so it runs across the card. A legendary
-  card wears the crown over its name plate and down the rails. A vehicle, an enchantment (the Nyx frame), a devoid
-  card and a double-faced card each have a border of their own, and a vehicle a copper rim and power/toughness
-  plate. Every other layout with plates, a text box and an art window (planeswalker, saga, battle, adventure, aftermath,
-  omen, prepared, split, fuse, semi-split, landscape) has the same plates, rim and power/toughness plate, drawn to
-  its template's places, on a frame generated here (a grey-scale noise material from an SVG filter, blended into the
-  frame's colour) instead of the pictures. Tokens, the textless token and the game marker keep their own look. Treatments combine and follow the card type line
+- **R15.** Rules text starts at the top of its box and flavor text sits at the bottom of it. Every layout with
+  plates, a text box and an art window is drawn in CSS, to its template's places: the frame is a generated material
+  (noise in an SVG filter: parchment, water, stone, lava, leaf, foil, brushed metal, rock) blended into the frame's
+  colour; the plates and the text box are the paper tint under a sheen; a rim of colour runs round the plates and down
+  the sides of the art window and text box; the power/toughness plate is the same. A card of exactly two colours runs
+  its rim and tint from one to the other. A legendary Basic card has a crown: horns and a hump that cut the frame's top
+  edge, and a band of the frame's material round the name plate. An enchantment's frame has stars in it and a
+  vehicle's is copper, with a copper power/toughness plate. Tokens, the textless token and the game marker keep their
+  own look. Treatments combine and follow the card type line
   independently of frame colour. Set settings choose a rarity-coloured mark
   shared by the editor and public gallery. A custom monochrome SVG overrides
   the preset until removed. Only static SVG shapes are accepted. The SVG

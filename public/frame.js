@@ -68,24 +68,27 @@ export function frameOf(card) {
 }
 
 /**
- * The bitmap frame parts a card is drawn from (`public/frames/`, NEXUS-ASSETS.md), by file stem. `base` is the
- * metal the frame is of; a card of exactly two colours has the pins, texture and crown of that pair. Some kinds
- * of card have a frame of their own: a vehicle, an enchantment (the Nyx one), a devoid card, a double-faced
- * one, in that order of precedence for the border, and their own plates and power/toughness.
+ * What a card's frame is drawn from: the colours of its rim and of the paper tint (`--pin-*` and `--box-*` tokens,
+ * from one to the other for a card of exactly two colours), and which kinds of frame it has beyond its colour.
  */
 const PAIRS = { WU: "white-blue", WB: "white-black", UB: "blue-black", UR: "blue-red", BR: "black-red", BG: "black-green", WR: "red-white", RG: "red-green", WG: "green-white", UG: "green-blue" };
-const FRAME_FILES = { w: "white", u: "blue", b: "black", r: "red", g: "green", gold: "gold", artifact: "artifact", land: "land", colorless: "colorless" };
-export function frameFiles(card, frame, { doubleFaced = false } = {}) {
-  const base = FRAME_FILES[frame] ?? "colorless";
+const FRAME_NAMES = { w: "white", u: "blue", b: "black", r: "red", g: "green", gold: "gold", artifact: "artifact", land: "land", colorless: "colorless" };
+// A name's `--box-*` token.
+const BOX_TOKENS = { white: "w", blue: "u", black: "b", red: "r", green: "g", gold: "gold", artifact: "artifact", land: "land", colorless: "colorless", vehicle: "artifact" };
+export function frameParts(card, frame) {
+  const base = FRAME_NAMES[frame] ?? "colorless";
   const colors = colorsOf(card.mana_cost);
   const pair = frame === "gold" && colors.length === 2 ? PAIRS[colors.join("")] ?? base : base;
   const line = String(card.type_line ?? "");
-  const devoid = /\bdevoid\b/i.test(card.rules_text ?? "");
   const vehicle = /\bvehicle\b/i.test(line);
-  const border = devoid ? `devoid-${base}` : vehicle ? "vehicle" : /\benchantment\b/i.test(line) ? `nyx-${base}` : doubleFaced ? `dfc-${base}` : base;
-  // The rim colours (`--pin-*` tokens): the metal's, or from one to the other for a pair; a vehicle's is copper.
   const [left, right = left] = vehicle ? ["vehicle"] : pair.split("-");
-  return { border, text: pair, crown: pair, vehicle, rim: [left, right] };
+  return {
+    rim: [left, right],
+    box: [left, right].map((name) => BOX_TOKENS[name] ?? "colorless"),
+    vehicle,
+    enchantment: /\benchantment\b/i.test(line),
+    devoid: /\bdevoid\b/i.test(card.rules_text ?? ""),
+  };
 }
 
 /** `{T}` and `{2}{G}` inside prose -> [{text}, {symbol}, ...]. */

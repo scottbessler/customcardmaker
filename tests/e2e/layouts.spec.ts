@@ -221,20 +221,9 @@ test("frame treatments follow the type line and rules text starts at the top", a
   await expect(preview).toHaveClass(/treatment-legendary/);
   await expect(preview).toHaveClass(/treatment-enchantment/);
   await expect(preview).toHaveClass(/treatment-artifact/);
-  // The frame, and the text box's texture, are pictures of the printed parts; they load, at the size they were cut to.
-  await expect(preview.locator(".mtg-frame")).toHaveCSS("background-image", /border-nyx-white\.webp/); // an enchantment has the Nyx border
-  await expect(preview.locator(".mtg-box")).toHaveCSS("background-image", /text-white\.webp/);
-  const picturesLoad = await page.evaluate(async () => {
-    const sheets = [".preview .mtg-frame", ".preview .mtg-box"];
-    return Promise.all(sheets.map(async (selector) => {
-      const style = getComputedStyle(document.querySelector(selector)!);
-      const image = new Image();
-      image.src = style.backgroundImage.match(/url\("([^"]+)"\)/g)!.at(-1)!.slice(5, -2);
-      await image.decode();
-      return [image.naturalWidth, image.naturalHeight];
-    }));
-  });
-  expect(picturesLoad).toEqual([[554, 754], [554, 754]]);
+  // The frame is a generated material (an SVG filter) and the text box the paper tint, which loads.
+  await expect(preview.locator(".mtg-frame")).toHaveCSS("background-image", /data:image\/svg\+xml/);
+  await expect(preview.locator(".mtg-box")).toHaveCSS("background-image", /paper-grain-v1/);
   expect(await preview.locator(".mtg-box").evaluate((box) => {
     const top = box.getBoundingClientRect().top + parseFloat(getComputedStyle(box).paddingTop);
     return Math.abs(box.querySelector(".mtg-rules")!.getBoundingClientRect().top - top);

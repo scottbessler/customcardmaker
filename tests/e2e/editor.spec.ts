@@ -533,20 +533,19 @@ test("a legendary card wears a crown that rises out of its frame, and others do 
   await typeLine(page, "Legendary Creature — Elf");
   const width = (await page.locator(".preview .mtg-card").boundingBox())!.width;
   const risen = await crown();
-  expect(risen.image, "the crown is a picture of one").toMatch(/crown-/);
-  expect(risen.top, "standing up out of the frame, over its border").toBeLessThan(-width * 0.03);
-  expect(risen.height, "over the name plate and down the rails").toBeGreaterThan(width * 0.3);
+  expect(risen.image, "the crown is filled").toMatch(/gradient/);
+  expect(risen.top, "standing up out of the frame, over its border").toBeLessThan(-width * 0.015);
+  expect(risen.height, "over the name plate").toBeGreaterThan(width * 0.1);
   const card = page.locator(".preview .mtg-card");
   const frame = () => card.evaluate((el) => el.getAttribute("style") ?? "");
   await fillField(page, "mana_cost", "{R}");
   await expect(card).toHaveClass(/frame-r/);
-  expect(await frame(), "one colour keeps its own tint").toContain("text-red.webp");
+  expect(await frame(), "one colour is its own colour").toMatch(/--pin-a:\s*var\(--pin-red\)/);
   await fillField(page, "mana_cost", "{W}{U}");
   await expect(card).toHaveClass(/frame-gold/);
   const parts = await frame();
-  expect(parts, "two colours are the gold border").toContain("border-gold.webp");
-  expect(parts, "with the tint that runs from one colour to the other").toContain("text-white-blue.webp");
-  expect(parts).toContain("crown-white-blue.webp");
+  expect(parts, "two colours run from one to the other").toMatch(/--pin-a:\s*var\(--pin-white\)/);
+  expect(parts).toMatch(/--pin-b:\s*var\(--pin-blue\)/);
 });
 
 test("the type suggestions sit right under the type line, in the card, and follow it as the page scrolls", async ({ page }) => {
