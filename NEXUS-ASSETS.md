@@ -16,15 +16,21 @@ own card renderer, from `https://www.mtgnexus.com/img/render/`:
 | `pins-<frame or pair>.webp` | `pins/<frame>.png`, `pins/gold-<a>-<b>.png` |
 | `text-<frame or pair>.webp` | `textbox/textures/<frame>.jpg`, `textbox/textures/gold-<a>-<b>.jpg` |
 | `crown-<frame or pair>.webp` | `extras/legendary/<frame>.png`, `extras/legendary/gold-<a>-<b>.png` |
+| `twins-<frame>.webp` | `twins/<frame>.png` (the name and type plates, with their bevel) |
 | `pt-<frame>.webp` | `pt/<frame>.png` |
+| `border-nyx-<frame>.webp` | `borders/nyx/<frame>.jpg` (an enchantment's border) |
+| `border-devoid-<frame>.webp`, `twins-devoid-<frame>.webp` | `borders/devoid/`, `twins/devoid/` |
+| `border-dfc-<frame>.webp`, `twins-dfc-<frame>.webp`, `pt-dfc-<frame>.webp` | `borders/dfc/`, `twins/dfc/`, `pt/dfc/` (a double-faced card's) |
+| `border-vehicle.webp`, `pt-vehicle.webp` | `borders/vehicle.jpg`, `pt/vehicle.png` |
 
 `<frame>` is `white blue black red green gold colorless artifact land`; a pair is one of the ten
 two-colour combinations, named the way Nexus names them (`white-blue`, `red-white`, ...).
-They were fetched on 2026-11-29 at the owner's direction.
+They were fetched on 2026-11-29 at the owner's direction, by `scripts/fetch_frames.py`, which also converts them
+(`python3 scripts/fetch_frames.py` rebuilds anything missing; it needs Pillow).
 
 ## What was done to them
 
-Converted to WebP, and the border, pins and texture cropped to the frame area (the card's own
+Converted to WebP, and the border, pins, plates and texture cropped to the frame area (the card's own
 black margin removed), which also leaves out the watermark and logo Nexus prints in that margin.
 The crown keeps only the top 250 of its 840 rows. Nothing else was changed.
 

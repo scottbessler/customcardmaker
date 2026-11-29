@@ -93,11 +93,14 @@ nothing about real Magic cards.
 - **R15.** Rules text starts at the top of its box and flavor text sits at the bottom of it. The Basic look is
   drawn from pictures of a printed frame (`public/frames/nexus-v1/`, with where they came from and the rights in
   `NEXUS-ASSETS.md`): the metal border and its art window, the coloured pins round the plates and text box, the
-  texture that fills them, the legendary crown and the power/toughness plate. There is one set per frame colour
+  texture that fills them, the bevelled plates for the name and type line, the legendary crown and the
+  power/toughness plate. There is one set per frame colour
   (white, blue, black, red, green, gold, colorless, artifact, land) and, for a card of exactly two colours, the
   pins, texture and crown of that pair, which run from one colour to the other. The template places its parts on
   those pictures (`modern.xml`); each plate and the text box is a window onto the texture, so the tint runs across
-  the card. A legendary card wears the crown over its name plate and down the rails. The other layouts keep a drawn
+  the card. A legendary card wears the crown over its name plate and down the rails. A vehicle, an enchantment (the Nyx
+  frame), a devoid card and a double-faced card each have a border of their own, and a vehicle and a
+  double-faced card their own power/toughness plate. The other layouts keep a drawn
   look (textures, bevels, an artifact's rivets, an enchantment's glow). Treatments combine and follow the card type line
   independently of frame colour. Set settings choose a rarity-coloured mark
   shared by the editor and public gallery. A custom monochrome SVG overrides

@@ -67,13 +67,30 @@ export function frameOf(card) {
   return "colorless";
 }
 
-/** The bitmap frame parts for a frame, by name: which metal, and for two colours which pair (the gradient on the plates). */
+/**
+ * The bitmap frame parts a card is drawn from (`public/frames/`, NEXUS-ASSETS.md), by file stem. `base` is the
+ * metal the frame is of; a card of exactly two colours has the pins, texture and crown of that pair. Some kinds
+ * of card have a frame of their own: a vehicle, an enchantment (the Nyx one), a devoid card, a double-faced
+ * one, in that order of precedence for the border, and their own plates and power/toughness.
+ */
 const PAIRS = { WU: "white-blue", WB: "white-black", UB: "blue-black", UR: "blue-red", BR: "black-red", BG: "black-green", WR: "red-white", RG: "red-green", WG: "green-white", UG: "green-blue" };
 const FRAME_FILES = { w: "white", u: "blue", b: "black", r: "red", g: "green", gold: "gold", artifact: "artifact", land: "land", colorless: "colorless" };
-export function frameFiles(card, frame) {
+export function frameFiles(card, frame, { doubleFaced = false } = {}) {
   const base = FRAME_FILES[frame] ?? "colorless";
   const colors = colorsOf(card.mana_cost);
-  return { base, pair: frame === "gold" && colors.length === 2 ? PAIRS[colors.join("")] ?? base : base };
+  const pair = frame === "gold" && colors.length === 2 ? PAIRS[colors.join("")] ?? base : base;
+  const line = String(card.type_line ?? "");
+  const devoid = /\bdevoid\b/i.test(card.rules_text ?? "");
+  const vehicle = /\bvehicle\b/i.test(line);
+  const border = devoid ? `devoid-${base}` : vehicle ? "vehicle" : /\benchantment\b/i.test(line) ? `nyx-${base}` : doubleFaced ? `dfc-${base}` : base;
+  return {
+    border,
+    pins: pair,
+    text: pair,
+    crown: pair,
+    twins: devoid ? `devoid-${base}` : doubleFaced ? `dfc-${base}` : base,
+    pt: vehicle ? "vehicle" : doubleFaced ? `dfc-${base}` : base,
+  };
 }
 
 /** `{T}` and `{2}{G}` inside prose -> [{text}, {symbol}, ...]. */

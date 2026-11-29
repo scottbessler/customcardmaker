@@ -366,15 +366,17 @@ textarea.card-inline{display:block;flex:none;resize:none;overflow:hidden;height:
   background:var(--nx-crown) 0 0/100% 100% no-repeat;border-radius:0;
 }
 .mtg-card.lay-modern:not(.art-card) :is(.mtg-name,.mtg-type,.mtg-box){
-  --window:var(--nx-text) calc(-1 * var(--part-left)) calc(-1 * var(--part-top))/92.333cqw 125.667cqw no-repeat;
-  background:var(--window);background-origin:border-box;background-clip:padding-box;
+  --offset:calc(-1 * var(--part-left)) calc(-1 * var(--part-top))/92.333cqw 125.667cqw no-repeat;
   box-shadow:none;box-sizing:border-box;
 }
+/* The plates are the pictures of them (a bevelled bar on the pins), the text box a window onto the tint. */
+.mtg-card.lay-modern:not(.art-card) :is(.mtg-name,.mtg-type){background:var(--nx-twins) var(--offset);border:0;border-radius:1.6cqw;padding:0 2.6cqw}
+.mtg-card.lay-modern:not(.art-card) .mtg-box{background:var(--nx-text) var(--offset);background-origin:border-box;background-clip:padding-box}
 .mtg-card.lay-modern:not(.art-card) :is(.mtg-name,.mtg-type,.mtg-box):not(.is-editing){outline:none}
 .mtg-card.lay-modern:not(.art-card) .mtg-foot{right:22cqw}
-.mtg-card.lay-modern:not(.art-card) :is(.mtg-name,.mtg-type){
-  border:1cqw solid transparent;border-radius:4.9cqw 4.9cqw 1.2cqw 1.2cqw;padding:0 2.2cqw;
-}
+/* A double-faced card's plate has a notch on its left for the marker, which stands in it. */
+.mtg-card.lay-modern.has-back:not(.art-card) .mtg-name{padding-left:11.2cqw}
+.mtg-card.lay-modern.has-back:not(.art-card) .mtg-dfc{position:absolute;left:2.4cqw;top:50%;margin:0;translate:0 -50%}
 .mtg-card.lay-modern:not(.art-card) .mtg-box{border:0;border-radius:0 0 .8cqw .8cqw;padding:2.2cqw 2.6cqw;max-height:none}
 .mtg-card.lay-modern:not(.art-card) :is(.mtg-name,.mtg-type,.mtg-box)::before,
 .mtg-card.lay-modern:not(.art-card) :is(.mtg-name,.mtg-type,.mtg-box)::after{content:none}
@@ -385,3 +387,4 @@ textarea.card-inline{display:block;flex:none;resize:none;overflow:hidden;height:
   background:var(--nx-pt) 0 0/100% 100% no-repeat;font-size:5.6cqw;
 }
 .mtg-card.lay-modern:not(.art-card) .mtg-pt:has(.card-inline){padding:0 2cqw}
+.mtg-card.nx-vehicle .mtg-pt{color:var(--white)}
