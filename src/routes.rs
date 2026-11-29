@@ -184,7 +184,7 @@ pub async fn patch_set(
     if body
         .symbol
         .as_deref()
-        .is_some_and(|symbol| !sets::SYMBOLS.iter().any(|(id, _)| *id == symbol))
+        .is_some_and(|symbol| !sets::is_symbol(symbol))
     {
         return Err(AppError::bad_request("That is not a set symbol.").into());
     }

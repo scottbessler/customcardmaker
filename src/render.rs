@@ -150,7 +150,7 @@ pub fn set_page(id: Uuid, name: &str, user: &str) -> String {
             r#"<div id="app" class="set-page" data-set-id="{id}"></div>{}{}{}{}"#,
             json_script("limits", &crate::cardtype::limits()),
             json_script("choices", &crate::card::choices()),
-            json_script("set-symbols", &crate::sets::SYMBOLS),
+            json_script("set-symbols", &crate::sets::symbols()),
             templates_script()
         ),
         Some("/public/set-overview.js"),

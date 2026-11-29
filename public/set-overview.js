@@ -1,6 +1,6 @@
 import { html, render, useEffect, useState } from "/public/vendor/htm-preact.js";
 import { api } from "/public/api.js";
-import { CardFace } from "/public/card-face.js";
+import { CardFace, setIconStyle } from "/public/card-face.js";
 import { CardSetup } from "/public/card-dialogs.js";
 import { blankFace } from "/public/card-model.js";
 import { BulkBar, TransferDialog } from "/public/bulk.js";
@@ -12,6 +12,30 @@ const setId = app.dataset.setId;
 const setSymbols = JSON.parse(document.getElementById("set-symbols").textContent);
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/**
+ * The set symbol, chosen from a grid: the plain shapes, then the icon library, each drawn as it is
+ * on the card, with a filter by name. One click picks it (and saves it).
+ */
+function SymbolPicker({ value, custom, onPick }) {
+  const [query, setQuery] = useState("");
+  const wanted = query.trim().toLowerCase();
+  const shown = setSymbols.filter(([id, label]) => !wanted || label.toLowerCase().includes(wanted) || id.includes(wanted));
+  const current = setSymbols.find(([id]) => id === value);
+  return html`<fieldset class="symbol-picker">
+    <legend>${custom ? "Fallback set symbol" : "Set symbol"}: <strong class="symbol-current">${current?.[1] ?? value}</strong></legend>
+    <input type="search" class="symbol-filter" name="symbol-filter" placeholder="Filter symbols" aria-label="Filter symbols"
+      value=${query} onInput=${(event) => setQuery(event.currentTarget.value)} />
+    <div class="symbol-grid" role="radiogroup" aria-label="Set symbol">
+      ${shown.map(([id, label, kind]) => html`<label class=${`symbol-choice${id === value ? " is-chosen" : ""}`} title=${label} key=${id}>
+        <input type="radio" name="set-symbol" value=${id} checked=${id === value} aria-label=${label} onChange=${() => onPick(id)} />
+        <i class=${`symbol-swatch swatch-${kind}`} data-symbol=${id} style=${kind === "icon" ? setIconStyle(id) : undefined} aria-hidden="true"></i>
+      </label>`)}
+      ${shown.length ? null : html`<p class="muted">No symbol is called that.</p>`}
+    </div>
+    <p class="muted symbol-credit">Icons by Lorc, Delapouite and others at <a href="https://game-icons.net" rel="noopener">game-icons.net</a>, CC BY 3.0.</p>
+  </fieldset>`;
+}
 
 /** The set's own settings. Each one is saved as soon as it is changed. */
 function Settings({ set, count, onPatch, onUpload, onDelete }) {
@@ -27,12 +51,8 @@ function Settings({ set, count, onPatch, onUpload, onDelete }) {
           ${allTemplates().filter(isLook).map(({ id, label }) => html`<option value=${id} selected=${id === set.default_template}>${label}</option>`)}
         </select>
       </label>
-      <label class="default-look">${set.symbol_svg ? "Fallback set symbol" : "Set symbol"}
-        <select name="set-symbol" value=${set.symbol} onChange=${(e) => onPatch({ symbol: e.currentTarget.value })}>
-          ${setSymbols.map(([id, label]) => html`<option value=${id} selected=${id === set.symbol}>${label}</option>`)}
-        </select>
-      </label>
     </div>
+    <${SymbolPicker} value=${set.symbol} custom=${Boolean(set.symbol_svg)} onPick=${(symbol) => onPatch({ symbol })} />
     <label class="default-look symbol-upload">${set.symbol_svg ? "Replace custom symbol (SVG)" : "Upload custom symbol (SVG)"}
       <input type="file" name="set-symbol-svg" accept=".svg,image/svg+xml" onChange=${onUpload} />
     </label>

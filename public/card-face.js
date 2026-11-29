@@ -48,6 +48,11 @@ function Chapters({ text }) {
  * One printed card. Its size is its container's: every measurement inside is
  * in container-width units, so it renders the same at any scale.
  */
+/** The set symbols the stylesheet draws as plain shapes; any other is an icon from `public/set-icons/`. */
+const SHAPES = new Set(["circle", "diamond", "shield", "star"]);
+/** An icon set symbol: its picture, for the pip to be cut to. */
+export const setIconStyle = (id) => `--set-icon:url(/public/set-icons/${id}.svg)`;
+
 /** The colours of a frame's rim and paper tint (see `frameParts`), handed to the stylesheet as custom properties. */
 function framePictures(card, frame) {
   const { rim, box } = frameParts(card, frame);
@@ -303,7 +308,8 @@ function Part({ part, card, turned, marker, symbol, symbolMask, editPart }) {
         ? html`<span class="type-fields"><${Swap} edit=${edit} group="type"
             edited=${html`<${TypeWords} edit=${edit} part="main" autofocus /><b class="type-dash" aria-hidden="true">—</b><${TypeWords} edit=${edit} part="sub" />`}>${source.type_line || html`<em class="ghost">Type line</em>`}<//></span>`
         : html`<span>${source.type_line}</span>`}
-      <i class="mtg-pip" data-symbol=${symbolMask ? "custom" : symbol} style=${symbolMask} aria-hidden="true"></i>
+      <i class=${`mtg-pip${!symbolMask && !SHAPES.has(symbol) ? " pip-icon" : ""}`} data-symbol=${symbolMask ? "custom" : symbol}
+        style=${symbolMask ?? (SHAPES.has(symbol) ? undefined : setIconStyle(symbol))} aria-hidden="true"></i>
       ${edit ? html`<select class="card-rarity" name="rarity" aria-label="Rarity" value=${source.rarity} onChange=${(event) => edit.setRarity(event.currentTarget.value)}>
         ${["common", "uncommon", "rare", "mythic"].map((rarity) => html`<option value=${rarity} selected=${rarity === source.rarity}>${rarity}</option>`)}
       </select>` : null}

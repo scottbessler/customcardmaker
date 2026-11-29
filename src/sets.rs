@@ -14,12 +14,38 @@ use uuid::Uuid;
 pub const MAX_SET_NAME: usize = 64;
 pub const MIN_CODE: usize = 3;
 pub const MAX_CODE: usize = 5;
-pub const SYMBOLS: &[(&str, &str)] = &[
+/// The plain shapes a set symbol can be, drawn by the stylesheet.
+const SHAPES: &[(&str, &str)] = &[
     ("circle", "Circle"),
     ("diamond", "Diamond"),
     ("shield", "Shield"),
     ("star", "Star"),
 ];
+
+/// The icon library a set symbol can be chosen from (`public/set-icons/`, built by
+/// `scripts/set_icons.py`): `[id, label]` pairs, in the order the picker shows them.
+const ICON_INDEX: &str = include_str!("../public/set-icons/index.json");
+
+/// Every set symbol there is, as `(id, label, kind)`: the shapes, then the icons. A kind is
+/// `shape` or `icon`, which is how the card draws it.
+pub fn symbols() -> &'static [(String, String, &'static str)] {
+    static ALL: std::sync::OnceLock<Vec<(String, String, &'static str)>> =
+        std::sync::OnceLock::new();
+    ALL.get_or_init(|| {
+        let icons: Vec<(String, String)> = serde_json::from_str(ICON_INDEX)
+            .expect("public/set-icons/index.json is a list of [id, label]");
+        SHAPES
+            .iter()
+            .map(|(id, label)| ((*id).to_owned(), (*label).to_owned(), "shape"))
+            .chain(icons.into_iter().map(|(id, label)| (id, label, "icon")))
+            .collect()
+    })
+}
+
+/// Whether `id` names a set symbol.
+pub fn is_symbol(id: &str) -> bool {
+    symbols().iter().any(|(known, _, _)| known == id)
+}
 /// The most cards one bulk request may name.
 pub const MAX_BULK: usize = 500;
 
@@ -742,6 +768,38 @@ impl SetStore {
                 Ok(Some(Transferred { set, count }))
             })
             .await
+    }
+}
+
+#[cfg(test)]
+mod symbol_tests {
+    use super::*;
+
+    #[test]
+    fn the_symbols_are_the_shapes_then_about_a_hundred_icons_each_with_its_picture() {
+        let all = symbols();
+        assert_eq!(all[0], ("circle".to_owned(), "Circle".to_owned(), "shape"));
+        let icons: Vec<_> = all.iter().filter(|(_, _, kind)| *kind == "icon").collect();
+        assert!(
+            icons.len() >= 100,
+            "about a hundred icons, not {}",
+            icons.len()
+        );
+        let mut ids: Vec<&str> = all.iter().map(|(id, _, _)| id.as_str()).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), all.len(), "no id is used twice");
+        for (id, label, _) in icons {
+            assert!(!label.is_empty());
+            let path = format!("public/set-icons/{id}.svg");
+            let svg =
+                std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{path} is missing"));
+            assert!(
+                svg.starts_with("<svg") && svg.contains("<path"),
+                "{path} is one path"
+            );
+        }
+        assert!(is_symbol("star") && is_symbol("dragon-head") && !is_symbol("nonsense"));
     }
 }
 
