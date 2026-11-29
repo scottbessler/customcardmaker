@@ -162,19 +162,16 @@ test("the symbol grid has a backspace key that takes back the last symbol, or th
   await expect(cost, "and the caret stays in the field").toBeFocused();
 });
 
-test("the bar for the text sits right under the text box it is for", async ({ page }) => {
+test("the bar for the text stands on the top of the text box it is for, inside the card", async ({ page }) => {
   await createSet(page);
   await addCard(page);
   await openField(page, "rules_text");
-  const bar = page.locator(".text-toolbar:popover-open");
+  const bar = page.locator(".preview .text-toolbar");
   await expect(bar).toBeVisible();
-  const [box, tools] = [(await page.locator(".preview .mtg-box").boundingBox())!, (await bar.boundingBox())!];
-  expect(tools.y, "just under the box, not off under the card").toBeGreaterThanOrEqual(box.y + box.height);
-  expect(tools.y - (box.y + box.height)).toBeLessThan(12);
+  const [box, tools, card] = [(await page.locator(".preview .mtg-box").boundingBox())!, (await bar.boundingBox())!, (await page.locator(".preview .mtg-card").boundingBox())!];
+  expect(Math.abs(tools.y + tools.height - box.y), "its foot is on the box's top edge").toBeLessThan(2);
   expect(Math.abs(tools.x - box.x), "lined up with the box's left edge").toBeLessThan(2);
-  // It never covers the type line above the text.
-  const type = (await page.locator(".preview .mtg-type").boundingBox())!;
-  expect(tools.y).toBeGreaterThan(type.y + type.height);
+  expect(tools.x + tools.width, "inside the card").toBeLessThanOrEqual(card.x + card.width + 1);
 });
 
 test("typing { in the rules text opens symbols, and the toolbar's button opens them all", async ({ page }) => {
@@ -453,6 +450,8 @@ test("the part being edited is ringed, grows to fit, and the stat is not hidden 
   await createSet(page);
   await addCard(page);
   const preview = page.locator(".preview");
+  // A creature, so there is a stat (the bar of tools stands over the type line while the text is edited).
+  await typeLine(page, "Creature");
   await preview.getByRole("button", { name: "Edit rules text and flavor text" }).click();
   const rules = preview.getByLabel("Rules text", { exact: true });
   await rules.fill("One\nTwo\nThree\nFour");
@@ -463,7 +462,6 @@ test("the part being edited is ringed, grows to fit, and the stat is not hidden 
   await expect(preview.locator(".mtg-box")).toHaveCSS("outline-style", "solid");
   await expect(rules).toHaveCSS("caret-color", /rgb/);
   // The stats stand above the text box, so the box's ring does not hide them.
-  await typeLine(page, "Creature");
   const stat = (await preview.locator(".mtg-pt").boundingBox())!;
   const top = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.className, [stat.x + stat.width / 4, stat.y + stat.height / 2]);
   expect(String(top), "the stat is on top of the text box").toContain("card-edit-target");
@@ -551,13 +549,13 @@ test("a legendary card wears a crown that rises out of its frame, and others do 
   expect(parts).toContain("crown-white-blue.webp");
 });
 
-test("the type suggestions sit right under the type line, and follow it as the page scrolls", async ({ page }) => {
+test("the type suggestions sit right under the type line, in the card, and follow it as the page scrolls", async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 700 });
   await createSet(page);
   await addCard(page);
   await typeLine(page, "Creature");
   await page.locator('.preview input[name="type_sub"]').pressSequentially("zombi");
-  const list = page.locator(".type-popup:popover-open");
+  const list = page.locator(".preview .type-popup");
   await expect(list).toBeVisible();
   const gap = async () => {
     const [plate, open] = [(await page.locator(".preview .mtg-type").boundingBox())!, (await list.boundingBox())!];

@@ -241,7 +241,10 @@ nothing about real Magic cards.
   before subtypes, minus what the line has. Enter adds the typed word (or the suggestion
   arrowed to), comma adds, Tab completes to the best match, arrows choose, Escape closes,
   Backspace in the empty box removes the last pill. A subtype may contain a space
-  (`Time Lord`). Field limits come from the server (`src/card.rs`), not the page.
+  (`Time Lord`). The suggestions stand right under the type line, inside the card, and the bar of tools
+  for rules and flavor text stands on the top edge of the text box, also inside the card: both are placed in
+  the card's own units, so they are where the text is however the page scrolls or the keyboard moves the
+  view. Field limits come from the server (`src/card.rs`), not the page.
 - **B7.** Duplicate copies the card to the end of the set and opens the copy.
 - **B9.** *Select* puts the set in select mode: tapping a card picks it instead of
   opening it, adding waits, and a bar shows how many are picked with
