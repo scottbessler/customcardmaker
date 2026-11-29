@@ -37,16 +37,24 @@ test("the type line says which fields a card has and so which it must have", asy
   await fillStatField(page, "loyalty", "3");
   await expect(missing).toHaveText("");
   await expect(page.locator(".preview .mtg-loyalty")).toHaveText("3");
+  // Planeswalker leaves, and so do its loyalty and its layout; the creature's stat is still there.
   await typeLine(page, "Creature");
-  await expect(page.locator(".preview .mtg-pt:not(.mtg-loyalty)"), "a stat that was filled in stays").toHaveText("2/2");
+  await expect(page.locator(".preview .mtg-loyalty")).toHaveCount(0);
+  await expect(page.locator(".preview .mtg-card")).toHaveClass(/lay-modern/);
+  await expect(page.locator(".preview .mtg-pt"), "the creature's stat is still there").toHaveText("2/2");
 
   // Land has no mana cost.
   await fillField(page, "rules_text", "+1: Draw a card");
+  await typeLine(page, "Land");
+  await expect(page.locator(".preview .mtg-cost")).toHaveCount(0);
+  // Not a land again, and the cost is back.
+  await typeLine(page, "Instant");
+  await expect(page.locator(".preview .mtg-cost")).toHaveCount(1);
   await typeLine(page, "Land");
   await expect(page.locator(".preview .mtg-cost")).toHaveCount(0);
   await expect(page.locator(".save-state")).toHaveText(/Saved/);
   await page.reload();
   await expect(page.locator('input[name="name"]')).toHaveValue("Bolt");
   await expect(page.locator(".preview .mtg-cost")).toHaveCount(0);
-  await expect(page.locator(".preview .mtg-loyalty")).toHaveText("3");
+  await expect(page.locator(".preview .mtg-pt"), "a land has no stats either").toHaveCount(0);
 });

@@ -17,21 +17,27 @@ export function Popup({ anchor, open, label, above = false, class: className = "
       return undefined;
     }
     if (!shown) el.showPopover();
+    // Where the page can be seen, in the coordinates the popup is placed in. On a phone the visible part is the
+    // visual viewport, which the keyboard shrinks and a scroll or pinch moves about inside the layout viewport
+    // (and which fires its own scroll and resize, not the window's).
     const place = () => {
+      const vv = visualViewport;
+      const [left, top] = [vv?.offsetLeft ?? 0, vv?.offsetTop ?? 0];
+      const [width, height] = [vv?.width ?? innerWidth, vv?.height ?? innerHeight];
       const box = anchor.getBoundingClientRect();
-      const height = el.offsetHeight;
-      const room = (visualViewport?.height ?? innerHeight) - box.bottom - 8;
-      const roomAbove = box.top - 8;
-      const over = above ? roomAbove >= height || room < height : room < height && roomAbove > height;
-      el.style.left = `${Math.max(8, Math.min(box.left, innerWidth - el.offsetWidth - 8))}px`;
-      el.style.top = `${over ? Math.max(8, box.top - height - 4) : box.bottom + 4}px`;
+      const below = top + height - box.bottom - 8;
+      const roomAbove = box.top - top - 8;
+      el.style.maxHeight = `${Math.max(96, Math.min(288, Math.max(below, roomAbove) - 4))}px`;
+      const tall = el.offsetHeight;
+      const over = above ? roomAbove >= tall || below < tall : below < tall && roomAbove > below;
+      el.style.left = `${Math.max(left + 8, Math.min(box.left, left + width - el.offsetWidth - 8))}px`;
+      el.style.top = `${over ? Math.max(top + 8, box.top - tall - 4) : box.bottom + 4}px`;
     };
     place();
-    addEventListener("scroll", place, true);
-    addEventListener("resize", place);
+    const follow = [[window, "scroll", true], [window, "resize"], [visualViewport, "scroll"], [visualViewport, "resize"]];
+    for (const [target, name, capture] of follow) target?.addEventListener(name, place, capture);
     return () => {
-      removeEventListener("scroll", place, true);
-      removeEventListener("resize", place);
+      for (const [target, name, capture] of follow) target?.removeEventListener(name, place, capture);
     };
   });
   // Gone with its field: a popover left in the top layer would outlive the page that opened it.

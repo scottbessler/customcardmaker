@@ -214,7 +214,7 @@ function TypeWords({ edit, part, autofocus = false }) {
       }}
       onFocus=${() => edit.touch()}
       onBlur=${() => { setOpen(false); addTyped(query); reset(); }} />
-    <${Popup} anchor=${box.current} open=${options.length > 0} class="type-popup" label="Type suggestions">
+    <${Popup} anchor=${box.current?.closest(".mtg-type") ?? box.current} open=${options.length > 0} class="type-popup" label="Type suggestions">
       <ul class="type-list" role="listbox" aria-label="Type suggestions">
         ${options.map(({ name, kind }, index) => html`<li role="option" class=${`type-option${index === active ? " active" : ""}`}
           aria-selected=${String(index === active)} onMouseDown=${(event) => event.preventDefault()} onClick=${() => { add({ name, kind }); input.current?.focus(); }}>${name}<small>${kind}</small></li>`)}

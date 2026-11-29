@@ -91,7 +91,7 @@ nothing about real Magic cards.
   shows a colour chip for each frame colour plus Auto, in the Frame dialog. An unknown template or frame is a
   400. The gallery draws a public set with its default. (`src/card.rs`, `public/card-face.js`)
 - **R15.** Rules text starts at the top of its box and flavor text sits at the bottom of it. Native frames use layered
-  texture and highlights. Legendary adds a crown, Enchantment a luminous frame,
+  texture and highlights. Legendary adds a wide, many-pointed crown standing out of the name plate onto the border, with a keyline round the plates and a metal sheen on the frame, Enchantment a luminous frame,
   Artifact a double art rim. Treatments combine and follow the card type line
   independently of frame colour. Set settings choose a rarity-coloured mark
   shared by the editor and public gallery. A custom monochrome SVG overrides
@@ -120,7 +120,7 @@ nothing about real Magic cards.
 
 ## 5. Art
 
-- **U1.** Preview art region exposes **Edit art** on hover, keyboard focus or touch.
+- **U1.** The whole art region of the preview is the **Edit art** control: unseen until hover or keyboard focus, then a tint with the words; a tap on touch.
   It opens upload, search, removal and whole-card image settings for that region's
   face or half. The editor provides access when the layout has no art region for
   the selected face. An upload is shrunk (longest side 1400px) and
@@ -214,12 +214,14 @@ nothing about real Magic cards.
   typed together are several pills; a pasted `Legendary Creature — Elf` is read as a line.
   Backspace in the empty field takes the last pill back, and a pill's × removes it. It reads and
   writes the one `type_line` string, and a word it does not know is kept, never dropped.
-- **B16.** A card's fields follow its type line and its template; nothing else picks them.
-  Typing a type that has a stat turns that stat on: Creature (or the Vehicle subtype) gives power
-  and toughness, Planeswalker loyalty, Battle defense, and Land takes the mana cost away
-  (`withTypeLine` in `public/card-model.js`). Only what the line has just gained or lost changes
-  anything: a stat left empty goes when its type does, one that was filled in never does, and a
-  feature the template needs or cannot draw is left as the template has it.
+- **B16.** A card's fields follow its type line and its template; nothing else picks them. A card
+  has power and toughness while its line says Creature (or the Vehicle subtype), loyalty while it says
+  Planeswalker, defense while it says Battle, and no mana cost while it says Land
+  (`withTypeLine` in `public/card-model.js`). Taking a type away takes its stat off and putting it
+  back brings back what was typed (kept for the session, so editing a line a word at a time loses
+  nothing). Planeswalker and Battle also move a card wearing a plain look to the layout that draws
+  their stat, and back when the type goes. A feature the template needs or cannot draw is left as
+  the template has it.
 - **B8.** Suggestions: subtypes come from the chosen card types (creature types for a
   Creature or Kindred, artifact types for an Artifact, and so on; all of them if
   none is chosen); names starting with what was typed come first, supertypes before card types
