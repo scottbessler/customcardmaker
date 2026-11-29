@@ -156,7 +156,8 @@ test("a standard card is split the way a real one is", async ({ page }) => {
   expect(at(r.y + r.height), "the text box's bottom").toBeLessThan(0.97);
   expect(a.height, "the art is taller than the text box").toBeGreaterThan(r.height);
   const [frame, footer] = await Promise.all([".mtg-frame", ".mtg-foot"].map(async (part) => (await card.locator(part).boundingBox())!));
-  expect(frame.y + frame.height - (r.y + r.height), "text box clears the lower frame edge").toBeGreaterThan(c.width * 0.008);
+  // Its rim is the frame's own bottom line, so it ends at the frame's edge, not past it.
+  expect(frame.y + frame.height - (r.y + r.height), "text box stays inside the frame").toBeGreaterThanOrEqual(-1);
   expect(footer.y - (r.y + r.height), "editable footer clears the rules box").toBeGreaterThan(c.width * 0.01);
   await expect(page.locator(".preview .mtg-pt")).toHaveText("2/2");
   await expect(page.locator(".save-state")).toHaveText(/Saved/);
@@ -221,7 +222,7 @@ test("frame treatments follow the type line and rules text starts at the top", a
   await expect(preview).toHaveClass(/treatment-enchantment/);
   await expect(preview).toHaveClass(/treatment-artifact/);
   // The frame, and the text box's texture, are pictures of the printed parts; they load, at the size they were cut to.
-  await expect(preview.locator(".mtg-frame")).toHaveCSS("background-image", /border-white\.webp/);
+  await expect(preview.locator(".mtg-frame")).toHaveCSS("background-image", /border-nyx-white\.webp/); // an enchantment has the Nyx border
   await expect(preview.locator(".mtg-box")).toHaveCSS("background-image", /text-white\.webp/);
   const picturesLoad = await page.evaluate(async () => {
     const sheets = [".preview .mtg-frame", ".preview .mtg-box"];

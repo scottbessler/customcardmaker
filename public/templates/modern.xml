@@ -9,11 +9,11 @@
     <field name="name"/>
     <field name="mana_cost"/>
   </plate>
-  <art x="7.5" y="15.5" w="85.5" h="62.5"/>
+  <art x="6" y="15.5" w="87.5" h="62.5"/>
   <plate role="type" x="4.8" y="77.8" w="90" h="9.2">
     <field name="type_line"/>
   </plate>
-  <box x="8" y="87" w="83.7" h="39.8">
+  <box x="6" y="87" w="87.5" h="42.2">
     <field name="rules_text"/>
     <field name="flavor_text"/>
   </box>

@@ -542,12 +542,12 @@ test("a legendary card wears a crown that rises out of its frame, and others do 
   const frame = () => card.evaluate((el) => el.getAttribute("style") ?? "");
   await fillField(page, "mana_cost", "{R}");
   await expect(card).toHaveClass(/frame-r/);
-  expect(await frame(), "one colour keeps its own parts").toContain("pins-red.webp");
+  expect(await frame(), "one colour keeps its own tint").toContain("text-red.webp");
   await fillField(page, "mana_cost", "{W}{U}");
   await expect(card).toHaveClass(/frame-gold/);
   const parts = await frame();
   expect(parts, "two colours are the gold border").toContain("border-gold.webp");
-  expect(parts, "with the pins that run from one colour to the other").toContain("pins-white-blue.webp");
+  expect(parts, "with the tint that runs from one colour to the other").toContain("text-white-blue.webp");
   expect(parts).toContain("crown-white-blue.webp");
 });
 
