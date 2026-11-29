@@ -222,6 +222,11 @@ nothing about real Magic cards.
   nothing). Planeswalker and Battle also move a card wearing a plain look to the layout that draws
   their stat, and back when the type goes. A feature the template needs or cannot draw is left as
   the template has it.
+- **B17.** Ctrl (or Cmd) with B, I or U in the rules or flavor text wraps the selection in
+  `[b]`, `[i]` or `[u]`, as the toolbar buttons do. Under the card, notes say what a valid card
+  probably still wants (`advice` in `public/types.js`): a creature with no creature type, a
+  non-land with no mana cost, a non-creature spell with no rules text. They are advice only; they
+  never block saving and are not the "Needs" line, which lists required fields.
 - **B8.** Suggestions: subtypes come from the chosen card types (creature types for a
   Creature or Kindred, artifact types for an Artifact, and so on; all of them if
   none is chosen); names starting with what was typed come first, supertypes before card types

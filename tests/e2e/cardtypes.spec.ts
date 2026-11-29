@@ -58,3 +58,21 @@ test("the type line says which fields a card has and so which it must have", asy
   await expect(page.locator(".preview .mtg-cost")).toHaveCount(0);
   await expect(page.locator(".preview .mtg-pt"), "a land has no stats either").toHaveCount(0);
 });
+
+test("notes say what a card probably still wants, and never stop it", async ({ page }) => {
+  await newCard(page);
+  const notes = page.locator(".advice");
+  await expect(notes, "a blank card has nothing to remark on").toHaveCount(0);
+  await typeLine(page, "Creature");
+  await expect(notes).toContainText("creature type");
+  await expect(notes).toContainText("No mana cost");
+  await typeLine(page, "Creature — Elf");
+  await expect(notes).not.toContainText("creature type");
+  await typeLine(page, "Instant");
+  await expect(notes).toContainText("No rules text");
+  await fillField(page, "rules_text", "Draw a card.");
+  await expect(notes).not.toContainText("No rules text");
+  await typeLine(page, "Land");
+  await expect(notes, "a land needs neither cost nor rules").toHaveCount(0);
+  await expect(page.locator(".save-state")).toHaveText(/Saved|Saving/);
+});

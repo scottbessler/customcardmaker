@@ -153,6 +153,7 @@
 .card-tools{display:grid;gap:var(--space-8);justify-items:center;width:min(100%,46rem)}
 .tool-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr));width:100%;gap:var(--space-8)}
 .tool-buttons>button{font-family:system-ui,sans-serif;font-size:var(--text-small);font-weight:550;padding-inline:var(--space-8)}
+.card-tools .advice{margin:0;padding:0;list-style:none;font-size:var(--text-small);text-align:center}
 .card-tools .faces{justify-content:center}
 .card-tools .ai-tool,.card-tools .ai-review{width:100%}
 .layout-hint{margin:0;text-align:center}

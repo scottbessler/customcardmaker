@@ -8,6 +8,7 @@ import { CardSetup, SideTabs } from "/public/card-dialogs.js";
 import { SAVE_DELAY_MS, choices, cleanCard, faceOf, fieldsFor, limits, replaceFace, sameSide, withTypeLine } from "/public/card-model.js";
 import { frameOf } from "/public/frame.js";
 import { resolveTemplate } from "/public/templates.js";
+import { advice } from "/public/types.js";
 import { Confirm, Field } from "/public/ui.js";
 
 const app = document.getElementById("app");
@@ -339,6 +340,9 @@ function EditorPage() {
           ${aiEnabled && fieldsFor(editing.features).some((f) => f.key === "rules_text")
             ? html`<${RulesCleanup} text=${editing.rules_text} onApply=${(rules_text) => edit(current.id, replaceFace(current.card, side, { ...editing, rules_text }))}>${actions}<//>`
             : html`<div class="tool-buttons">${actions}</div>`}
+          ${advice(editing).length
+            ? html`<ul class="muted advice" aria-label="Suggestions">${advice(editing).map((note) => html`<li key=${note}>${note}</li>`)}</ul>`
+            : null}
           ${editing.features.includes("loyalty")
             ? html`<p class="muted layout-hint">One ability per line: +1: Draw a card. A line with no cost, or starting with a colon, is a static ability.</p>`
             : editing.template === "saga" || current.card.template === "saga"
