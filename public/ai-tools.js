@@ -67,14 +67,19 @@ export function ArtExtension({ art, orientation, disabled, onApply }) {
       ${busy ? "Extending…" : "Extend background"}
     </button>
     ${error ? html`<p class="error" role="alert">${error}</p>` : null}
-    ${result ? html`<div class="ai-review" aria-label="Extended art suggestion">
+    ${result ? html`<div class="ai-review" aria-label="Extended art suggestions">
       <div class="ai-compare">
         <figure><figcaption>Original</figcaption><img src=${artUrl(art)} alt="Original art" /></figure>
-        <figure><figcaption>Suggested</figcaption><img src=${artUrl(result.id)} alt="Extended art" /></figure>
+        ${[["reframe", "Room to reframe"], ["composition", "Full-art card composition"]].map(([key, label]) => html`
+          <figure key=${key}><figcaption>${label}</figcaption><img src=${artUrl(result[key])} alt=${label} />
+            <button type="button" disabled=${disabled} onClick=${() => {
+              onApply({ id: result[key], credit: result.credit });
+              setResult(null);
+            }}>Use ${label.toLowerCase()}</button>
+          </figure>`)}
       </div>
       <div class="ai-actions">
         <button type="button" class="quiet" onClick=${() => setResult(null)}>Discard</button>
-        <button type="button" disabled=${disabled} onClick=${() => { onApply(result); setResult(null); }}>Use extended art</button>
       </div>
     </div>` : null}
   </div>`;

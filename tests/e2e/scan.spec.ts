@@ -40,11 +40,17 @@ test("a whole-card picture keeps its aspect ratio, with our text laid over it", 
   await expect(preview).not.toHaveClass(/art-card/);
   await expect(preview.locator(".mtg-art")).toHaveCSS("background-size", "cover");
 
-  await page.check('input[name="art_is_card"]');
+  await page.getByRole("checkbox", { name: "Full Art", exact: true }).check();
   await expect(preview).toHaveClass(/art-card/);
   await expect(preview).toHaveCSS("background-size", "contain");
   await expect(page.locator(".art-thumb")).toHaveCSS("background-size", "contain");
-  await expect(page.getByRole("slider")).toHaveCount(0);
+  await page.getByRole("slider", { name: "Zoom" }).press("End");
+  await page.getByRole("slider", { name: "Horizontal" }).press("ArrowLeft");
+  await page.getByRole("slider", { name: "Vertical" }).press("ArrowRight");
+  await Promise.all([preview, page.locator(".art-thumb")].map(async (art) => {
+    await expect(art).toHaveCSS("background-position", "49% 51%");
+    expect(await art.evaluate((el) => getComputedStyle(el, "::before").transform)).toBe("matrix(3, 0, 0, 3, 0, 0)");
+  }));
   const relativeSize = await preview.locator(".mtg-rules .mana").first().evaluate((symbol) =>
     parseFloat(getComputedStyle(symbol).fontSize) / parseFloat(getComputedStyle(symbol.parentElement!).fontSize),
   );
@@ -88,6 +94,10 @@ test("a whole-card picture keeps its aspect ratio, with our text laid over it", 
 
   // Or keep what the picture says: none of ours is drawn.
   await page.click(".preview .card-art-control");
+  await expect(page.getByRole("slider", { name: "Zoom" })).toHaveValue("300");
+  await expect(preview).toHaveCSS("background-position", "49% 51%");
+  await page.getByRole("button", { name: "Reset crop" }).click();
+  await expect(preview).not.toHaveClass(/art-zoomed/);
   await page.check('input[name="keep_printed_text"]');
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/art-card-plain/);
   await expect(page.locator(".preview .mtg-frame")).toBeHidden();

@@ -14,13 +14,19 @@ use uuid::Uuid;
 const WINDOW: Duration = Duration::from_secs(600);
 const CLEANUPS: usize = 12;
 const EXTENSIONS: usize = 3;
-const FULL_ART_PROMPT: &str = "Outpaint this illustration for a full-bleed card face. \
+const REFRAME_PROMPT: &str = "Outpaint this illustration for a full-bleed card face. \
     Keep the complete original illustration centered at its original proportions, fitting it \
     within the central 55% of the output width and height. Continue the existing background \
     out to all four edges, with substantial added space above, below, left, and right so the \
     image can be reframed in either direction. Preserve the original subject, pose, and style. \
     Fill the entire canvas with background and illustration. Omit borders, lettering, card \
     elements, blank margins, and transparency. Return one image.";
+const CARD_COMPOSITION_PROMPT: &str = "Extend this illustration into a composition for a standard \
+    full-art Magic: The Gathering card. Preserve the subject, pose, proportions, and art style. \
+    Place the focal point between the title at the top and the rules box below. Continue the \
+    scene to every edge, leaving quieter background behind the text areas. Return one finished \
+    illustration without lettering, borders, card frames, or transparency.";
+type GeneratedImage = (&'static str, Vec<u8>);
 const MAX_REPLY: usize = 8 * 1024 * 1024;
 const UNAVAILABLE: &str = "The AI service could not provide a suggestion. Try again.";
 
@@ -122,7 +128,7 @@ impl OpenRouter {
         content_type: &str,
         bytes: &[u8],
         aspect: &str,
-    ) -> Result<(&'static str, Vec<u8>), AppError> {
+    ) -> Result<(GeneratedImage, GeneratedImage), AppError> {
         if !matches!(aspect, "16:9" | "1:1" | "3:4" | "4:3") {
             return Err(AppError::bad_request(
                 "Choose a supported art aspect ratio.",
@@ -130,13 +136,25 @@ impl OpenRouter {
         }
         self.reserve(owner, true)?;
         let image_url = format!("data:{content_type};base64,{}", STANDARD.encode(bytes));
+        tokio::try_join!(
+            self.generate(&image_url, aspect, REFRAME_PROMPT),
+            self.generate(&image_url, aspect, CARD_COMPOSITION_PROMPT),
+        )
+    }
+
+    async fn generate(
+        &self,
+        image_url: &str,
+        aspect: &str,
+        prompt: &str,
+    ) -> Result<GeneratedImage, AppError> {
         let data = self
             .complete(json!({
                 "model": self.image_model,
                 "modalities": ["image", "text"],
                 "image_config": {"aspect_ratio": aspect},
                 "messages": [{"role":"user", "content":[
-                    {"type":"text", "text": FULL_ART_PROMPT},
+                    {"type":"text", "text": prompt},
                     {"type":"image_url","image_url":{"url":image_url}}
                 ]}]
             }))

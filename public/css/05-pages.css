@@ -257,6 +257,7 @@
 .ai-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-12)}
 .ai-compare h3,.ai-compare figcaption{margin:0 0 var(--space-4);font-size:var(--text-small);font-weight:700}
 .ai-compare p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-compare figure:first-child{grid-column:1/-1}
 .ai-compare figure{margin:0;min-width:0}
 .ai-compare img{display:block;width:100%;height:8rem;object-fit:contain}
 .ai-actions{display:flex;flex-wrap:wrap;gap:var(--space-8)}
