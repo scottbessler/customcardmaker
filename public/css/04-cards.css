@@ -384,6 +384,12 @@ textarea.card-inline{display:block;flex:none;resize:none;overflow:hidden;height:
     var(--rim) border-box;
   box-shadow:var(--bevel),0 0 0 .28cqw var(--card-border),0 .5cqw .55cqw .2cqw var(--shadow-40);
 }
+/* On a legendary card the crown is the rim round the name plate (its band shows all round it), not the coloured rim. */
+.mtg-card.lay-modern.treatment-legendary:not(.art-card) .mtg-name:not([data-part-face=half]){
+  background:
+    linear-gradient(180deg,color-mix(in srgb,var(--white) 46%,transparent),transparent 42%,color-mix(in srgb,var(--card-border) 14%,transparent)) border-box padding-box,
+    var(--nx-text) var(--offset) border-box padding-box;
+}
 /* The art window and the text box have the rim down their sides (the box under it too). */
 .mtg-card.lay-modern:not(.art-card) .mtg-art{box-shadow:none;border-radius:0;border:solid transparent;border-width:0 2cqw;border-image:var(--rim) 1}
 .mtg-card.lay-modern:not(.art-card) .mtg-box{
