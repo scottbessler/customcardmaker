@@ -160,25 +160,30 @@ button.mtg-card{cursor:pointer}
 .mtg-card:not(.art-card) .mtg-art{
   box-shadow:0 0 0 .33cqw var(--card-border),0 0 0 .62cqw color-mix(in srgb,var(--hi) 65%,var(--lo));
 }
-/* A legendary card wears a crown over its name: a wide, many-pointed piece in the frame's metal, with a dark
-   outline (the pseudo-element behind) and jewels at the peaks, standing out of the plate onto the border. The
-   plates and the frame carry a metal keyline and sheen too, so the treatment reads as a whole and not just a lump. */
+/* A legendary card wears a crown over its name: a wide, curved, many-peaked piece in the frame's metal, standing out
+   of the plate onto the border. The crown's outline is a mask (shape only, the colour comes from the gradients), a dark
+   copy behind a lit one, with a gem at the centre peak and glints on the others. The plates and the frame carry a metal
+   keyline and sheen too, so the treatment reads as a whole and not just a lump. */
 .treatment-legendary:not(.art-card) .mtg-name:not([data-part-face=half])::before,
 .treatment-legendary:not(.art-card) .mtg-name:not([data-part-face=half])::after{
   content:"";position:absolute;pointer-events:none;
-  clip-path:polygon(0 100%,0 58%,2.5% 34%,7% 56%,12% 22%,18% 50%,24% 12%,31% 44%,37% 24%,43% 42%,50% 0,57% 42%,63% 24%,69% 44%,76% 12%,82% 50%,88% 22%,93% 56%,97.5% 34%,100% 58%,100% 100%);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 16' preserveAspectRatio='none'%3E%3Cpath d='M0 16L0 10L3 8L8 4L13.5 12.5L21 2.5L27.5 12.5L35 1L41.5 12.5L50 0L58.5 12.5L65 1L72.5 12.5L79 2.5L86.5 12.5L92 4L97 8L100 10L100 16Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 16' preserveAspectRatio='none'%3E%3Cpath d='M0 16L0 10L3 8L8 4L13.5 12.5L21 2.5L27.5 12.5L35 1L41.5 12.5L50 0L58.5 12.5L65 1L72.5 12.5L79 2.5L86.5 12.5L92 4L97 8L100 10L100 16Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
 }
 .treatment-legendary:not(.art-card) .mtg-name:not([data-part-face=half])::before{
-  top:-6.55cqw;left:4.6%;width:90.8%;height:6.7cqw;
+  top:-6.7cqw;left:-1.9cqw;width:calc(100% + 3.8cqw);height:7.7cqw;
   background:var(--card-border);
 }
 .treatment-legendary:not(.art-card) .mtg-name:not([data-part-face=half])::after{
-  top:-6.15cqw;left:5.6%;width:88.8%;height:6.2cqw;
+  top:-6.1cqw;left:-1.2cqw;width:calc(100% + 2.4cqw);height:6.9cqw;
   background:
-    radial-gradient(circle at 50% 14%,var(--white) 0 .55cqw,color-mix(in srgb,var(--hi) 55%,var(--white)) .65cqw 1.1cqw,transparent 1.2cqw),
-    radial-gradient(circle at 24% 24%,color-mix(in srgb,var(--white) 85%,transparent) 0 .4cqw,transparent .7cqw),
-    radial-gradient(circle at 76% 24%,color-mix(in srgb,var(--white) 85%,transparent) 0 .4cqw,transparent .7cqw),
-    linear-gradient(180deg,color-mix(in srgb,var(--hi) 55%,var(--white)) 0,var(--hi) 20%,color-mix(in srgb,var(--lo) 80%,var(--hi)) 52%,var(--lo) 78%,color-mix(in srgb,var(--lo) 65%,var(--card-border)) 100%);
+    radial-gradient(ellipse at 50% 58%,var(--white) 0 .5cqw,color-mix(in srgb,var(--hi) 40%,var(--white)) .6cqw 1.2cqw,var(--lo) 1.5cqw,transparent 1.7cqw),
+    radial-gradient(circle at 50% 6%,var(--white) 0 .45cqw,transparent .7cqw),
+    radial-gradient(circle at 35% 12%,var(--white) 0 .4cqw,transparent .65cqw),
+    radial-gradient(circle at 65% 12%,var(--white) 0 .4cqw,transparent .65cqw),
+    radial-gradient(circle at 21% 22%,var(--white) 0 .35cqw,transparent .6cqw),
+    radial-gradient(circle at 79% 22%,var(--white) 0 .35cqw,transparent .6cqw),
+    linear-gradient(180deg,color-mix(in srgb,var(--hi) 35%,var(--white)) 0,color-mix(in srgb,var(--hi) 70%,var(--white)) 30%,var(--hi) 60%,color-mix(in srgb,var(--lo) 70%,var(--hi)) 100%);
 }
 .treatment-legendary:not(.art-card) :is(.mtg-name:not([data-part-face=half]),.mtg-type:not([data-part-face=half])){
   outline:.42cqw solid color-mix(in srgb,var(--hi) 70%,var(--white));

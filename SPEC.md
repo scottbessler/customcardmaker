@@ -91,7 +91,7 @@ nothing about real Magic cards.
   shows a colour chip for each frame colour plus Auto, in the Frame dialog. An unknown template or frame is a
   400. The gallery draws a public set with its default. (`src/card.rs`, `public/card-face.js`)
 - **R15.** Rules text starts at the top of its box and flavor text sits at the bottom of it. Native frames use layered
-  texture and highlights. Legendary adds a wide, many-pointed crown standing out of the name plate onto the border, with a keyline round the plates and a metal sheen on the frame, Enchantment a luminous frame,
+  texture and highlights. Legendary adds a wide, spiked crown (a shaped mask in the frame's metal, with a dark outline and a gem) standing out of the name plate onto the border, with a keyline round the plates and a metal sheen on the frame, Enchantment a luminous frame,
   Artifact a double art rim. Treatments combine and follow the card type line
   independently of frame colour. Set settings choose a rarity-coloured mark
   shared by the editor and public gallery. A custom monochrome SVG overrides
@@ -115,7 +115,7 @@ nothing about real Magic cards.
 - **R5.** A card's art fills the art box, cropped to cover it and centred; a card
   with none shows the striped placeholder.
 - **R11.** Reminder text — the words in parentheses in `rules_text` — is printed in
-  italics; the rest of the line is not. Parentheses do not nest, so the first `)`
+  italics, parentheses included, as on a card; the rest of the line is not. Parentheses do not nest, so the first `)`
   closes the run. (`reminders` in `public/frame.js`)
 
 ## 5. Art

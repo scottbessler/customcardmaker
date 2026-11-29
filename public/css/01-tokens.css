@@ -26,15 +26,15 @@
   --card-text:#16130f;
   /* Each frame is two tones (light edge, dark edge) and a tint for the text
      box; the card CSS makes every bevel, plate and border out of those three. */
-  --frame-w-hi:#f6f1db;--frame-w-lo:#d9d0b0;--box-w:#fbf8ea;
-  --frame-u-hi:#b9d6ea;--frame-u-lo:#5f93b8;--box-u:#e3eef6;
-  --frame-b-hi:#9a918f;--frame-b-lo:#453d3b;--box-b:#d9d3cf;
-  --frame-r-hi:#eaa88b;--frame-r-lo:#b25a40;--box-r:#f5dccf;
-  --frame-g-hi:#a8d0ab;--frame-g-lo:#4f8a5c;--box-g:#dcebdc;
-  --frame-gold-hi:#ecd58c;--frame-gold-lo:#a98a3c;--box-gold:#f2e8c4;
-  --frame-artifact-hi:#cdd5db;--frame-artifact-lo:#7f8e9a;--box-artifact:#e6eaee;
-  --frame-land-hi:#d6c5a2;--frame-land-lo:#8f7a52;--box-land:#ece3d0;
-  --frame-colorless-hi:#d9d3cb;--frame-colorless-lo:#8f877d;--box-colorless:#ebe8e4;
+  --frame-w-hi:#efe8cf;--frame-w-lo:#c4b78f;--box-w:#f9f5e5;
+  --frame-u-hi:#86bde0;--frame-u-lo:#2b6a9c;--box-u:#d6e6f2;
+  --frame-b-hi:#5d5552;--frame-b-lo:#1d1817;--box-b:#cdc8c3;
+  --frame-r-hi:#ea8a62;--frame-r-lo:#b23a1d;--box-r:#f1d2c3;
+  --frame-g-hi:#6db079;--frame-g-lo:#2d6a3c;--box-g:#d4e7d2;
+  --frame-gold-hi:#ebc968;--frame-gold-lo:#98721f;--box-gold:#eee0b0;
+  --frame-artifact-hi:#bac5cd;--frame-artifact-lo:#66788a;--box-artifact:#dce2e8;
+  --frame-land-hi:#cbb487;--frame-land-lo:#7b653c;--box-land:#e8dcc2;
+  --frame-colorless-hi:#cbc5bc;--frame-colorless-lo:#776f65;--box-colorless:#e9e6e1;
   --art-placeholder:#524a7a;
   --rarity-common:#1a1a1a;--rarity-uncommon:#a9bcc8;--rarity-rare:#d6b04a;--rarity-mythic:#e0623a;
 }
