@@ -1011,13 +1011,22 @@ pub async fn extend_art(
         .read(Some(owner), request.id)
         .await?
         .ok_or_else(|| AppError::not_found("There is no such image."))?;
-    let (mime, extended) = service
+    let (reframe, composition) = service
         .extend(owner, &mime, &bytes, &request.aspect)
         .await?;
     let mut credit = s.art.credits(vec![request.id]).await?.remove(&request.id);
     if let Some(credit) = &mut credit {
         credit.title = format!("{} (AI-extended)", credit.title);
     }
-    let id = s.art.save(owner, mime, &extended, credit.as_ref()).await?;
-    Ok(Json(serde_json::json!({ "id": id, "credit": credit })))
+    let reframe = s
+        .art
+        .save(owner, reframe.0, &reframe.1, credit.as_ref())
+        .await?;
+    let composition = s
+        .art
+        .save(owner, composition.0, &composition.1, credit.as_ref())
+        .await?;
+    Ok(Json(
+        serde_json::json!({ "reframe": reframe, "composition": composition, "credit": credit }),
+    ))
 }

@@ -1,5 +1,5 @@
 import { html, useLayoutEffect, useRef, useState } from "/public/vendor/htm-preact.js";
-import { artBackground, artUrl } from "/public/art.js";
+import { artBackground } from "/public/art.js";
 import { TextToolbar, useFieldHelp } from "/public/field-help.js";
 import { Mana } from "/public/mana.js";
 import { abilities, chapters, costSymbols, formatted, frameFiles, frameOf, reminders, rulesSize, tokenize } from "/public/frame.js";
@@ -377,8 +377,8 @@ export function CardFace({ card: whole, flipped = false, template = "modern", co
   return html`<${Tag}
     data-orientation=${layout.orientation}
     data-face=${whole.back ? (turned ? "back" : "front") : undefined}
-    class=${`mtg-card tpl-${look} lay-${layout.id} frame-${frame} rarity-${card.rarity}${treatments}${whole.back ? " has-back" : ""}${scan ? " art-card" : ""}${!scan && frameFiles(card, frame).vehicle ? " nx-vehicle" : ""}${scan && card.keep_printed_text ? " art-card-plain" : ""}${selected ? " selected" : ""}`}
-    style=${scan ? `background-image:url(${artUrl(card.art)})` : framePictures(card, frame, Boolean(whole.back))}
+    class=${`mtg-card tpl-${look} lay-${layout.id} frame-${frame} rarity-${card.rarity}${treatments}${whole.back ? " has-back" : ""}${scan ? " art-card" : ""}${scan && card.art_zoom > 100 ? " art-zoomed" : ""}${!scan && frameFiles(card, frame).vehicle ? " nx-vehicle" : ""}${scan && card.keep_printed_text ? " art-card-plain" : ""}${selected ? " selected" : ""}`}
+    style=${scan ? artBackground(card) : framePictures(card, frame, Boolean(whole.back))}
     aria-label=${label}
     aria-pressed=${onClick ? String(selected) : undefined}
     onClick=${onClick}

@@ -65,12 +65,15 @@ test("extended artwork is reviewed before it replaces the original", async ({ pa
     page.getByRole("button", { name: "Extend background" }).click(),
   ]);
   expect(request.postDataJSON()).toMatchObject({ aspect: "3:4" });
-  const proposed = page.getByRole("img", { name: "Extended art" });
+  const room = page.getByRole("img", { name: "Room to reframe" });
+  await expect(room).toBeVisible();
+  const proposed = page.getByRole("img", { name: "Full-art card composition" });
   await expect(proposed).toBeVisible();
   const replacement = (await proposed.getAttribute("src"))!;
   expect(replacement).not.toBe(original);
+  expect(replacement).not.toBe(await room.getAttribute("src"));
   await expect(preview).toHaveCSS("background-image", new RegExp(original));
-  await page.getByRole("button", { name: "Use extended art" }).click();
+  await page.getByRole("button", { name: "Use full-art card composition" }).click();
   await expect(preview).toHaveCSS("background-image", new RegExp(replacement));
   expect((await page.request.get(original)).ok()).toBe(true);
 
@@ -94,5 +97,9 @@ test("background extension uses a full-card landscape aspect on a wide face", as
     page.getByRole("button", { name: "Extend background" }).click(),
   ]);
   expect(request.postDataJSON()).toMatchObject({ aspect: "4:3" });
-  await expect(page.getByRole("img", { name: "Extended art" })).toBeVisible();
+  const room = page.getByRole("img", { name: "Room to reframe" });
+  await expect(room).toBeVisible();
+  const replacement = (await room.getAttribute("src"))!;
+  await page.getByRole("button", { name: "Use room to reframe" }).click();
+  await expect(page.locator(".preview .mtg-art").first()).toHaveCSS("background-image", new RegExp(replacement));
 });
