@@ -1,7 +1,7 @@
 import { html, render, useCallback, useEffect, useRef, useState } from "/public/vendor/htm-preact.js";
 import { ArtExtension, RulesCleanup } from "/public/ai-tools.js";
 import { api, uploadArt } from "/public/api.js";
-import { artBackground, artUrl, prepareArt } from "/public/art.js";
+import { artBackground, prepareArt } from "/public/art.js";
 import { ArtSearchDialog, Credit } from "/public/art-search.js";
 import { CardFace } from "/public/card-face.js";
 import { CardSetup, SideTabs } from "/public/card-dialogs.js";
@@ -59,7 +59,10 @@ function ArtDialog({ card, credit, onChange, onCredit, artOpen, onCloseArt, artP
     }
   }
 
-  const crop = !card.art_is_card && artPart;
+  const crop = card.art_is_card || artPart;
+  const thumbLayout = card.art_is_card
+    ? "aspect-ratio:var(--card-aspect);background-size:contain;background-repeat:no-repeat"
+    : artPart ? `aspect-ratio:${artPart.w}/${artPart.h}` : "background-size:contain;background-repeat:no-repeat";
   const zoom = card.art_zoom ?? 100;
   const [artX, artY] = card.art_position ?? [50, 50];
 
@@ -70,9 +73,7 @@ function ArtDialog({ card, credit, onChange, onCredit, artOpen, onCloseArt, artP
         <h2 id="art-title">Card art</h2>
         <div class="art-row">
           <div class=${`art-thumb${card.art && crop && zoom > 100 ? " art-zoomed" : ""}`}
-            style=${card.art && (crop
-              ? `${artBackground(card)};aspect-ratio:${crop.w}/${crop.h}`
-              : `background-image:url(${artUrl(card.art)});background-size:contain;background-repeat:no-repeat${card.art_is_card ? ";aspect-ratio:var(--card-aspect)" : ""}`)}></div>
+            style=${card.art && `${artBackground(card)};${thumbLayout}`}></div>
           <div class="art-actions">
             <label class="file-button" aria-busy=${String(uploading)}>
               ${uploading ? "Uploading…" : card.art ? "Replace image" : "Upload image"}
@@ -110,7 +111,7 @@ function ArtDialog({ card, credit, onChange, onCredit, artOpen, onCloseArt, artP
         ${card.art
           ? html`<label class="art-is-card">
               <input type="checkbox" name="art_is_card" checked=${card.art_is_card} onChange=${(e) => onChange({ ...card, art_is_card: e.currentTarget.checked })} />
-              <span>This picture is a whole card, not just art. It fits inside the card, with the text laid over it.</span>
+              <span>Full Art</span>
             </label>
             ${card.art_is_card
               ? html`<label class="art-is-card keep-printed">

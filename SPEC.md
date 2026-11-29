@@ -160,7 +160,7 @@ nothing about real Magic cards.
   live preview and zoom. Each face or half stores its own optional `art_position` pair
   (0–100 per axis) and `art_zoom` (100–300%). Missing crop settings center art at
   100%. Replacing or removing art resets
-  the crop. Whole-card images fit within the card at their original aspect ratio.
+  the crop. Full Art fits the image within the card at 100% and supports the same zoom and position controls.
 - **U5.** Removing art from a card drops the reference; the file is kept
   (cleanup is a known gap, see TODO.md).
 
@@ -333,7 +333,7 @@ nothing about real Magic cards.
   template (the picture brings its border); the frame colour still tints the plates.
   The places are those of a normal MTG Nexus card (400x560, measured off real exports),
   not our modern frame's. With `keep_printed_text` nothing of ours is drawn, for layouts
-  we have no overlay for. The art dialog has a checkbox for each. Removing
+  we have no overlay for. The art dialog labels the whole-card checkbox “Full Art”. Removing
   the art clears both.
 
 ### AI suggestions
@@ -343,11 +343,10 @@ nothing about real Magic cards.
   Oracle-style wording. Apply saves the proposal explicitly. Length, controls
   and every braced symbol are validated before review.
 - **A2.** Extend background sends the selected, owned artwork to OpenRouter.
-  Request a full-card portrait or landscape canvas with extra background in all
-  directions. Keep the original illustration centered at its original proportions.
-  Preview original and proposed art. Apply swaps the upload and resets crop.
-  Original upload and attribution are retained. Whole-card scans use their
-  regular art settings.
+  Preview the original alongside two alternatives in the card’s orientation.
+  One extends the background in all directions for flexible centering. The other
+  composes the scene for a standard full-art MTG card with room for title and rules.
+  Applying either swaps the upload and resets the crop. Keep the original upload and attribution.
 - **A3.** Per account, allow 12 text suggestions and three art extensions per
   ten minutes. The service has bounded response sizes and a request timeout.
 
