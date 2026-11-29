@@ -159,6 +159,8 @@ function EditorPage() {
   const [artOpen, setArtOpen] = useState(false);
   const [frameOpen, setFrameOpen] = useState(false);
   const [textEdit, setTextEdit] = useState(null);
+  // What a type line took off a card (a creature's power and toughness) while it was away, by face.
+  const stashes = useRef({});
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [confirming, setConfirming] = useState(null);
@@ -297,7 +299,7 @@ function EditorPage() {
       value: (key) => source[key] ?? "",
       max: (key) => limits[key],
       label,
-      change: (key, value) => write(key === "type_line" ? cleanCard(withTypeLine(source, value)) : { ...source, [key]: value }),
+      change: (key, value) => write(key === "type_line" ? cleanCard(withTypeLine(source, value, stashes.current[path.join(".")] ??= {})) : { ...source, [key]: value }),
       setRarity: (rarity) => write({ ...source, rarity }),
     };
   };

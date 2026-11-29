@@ -148,7 +148,7 @@ test("a word nobody listed can still be typed", async ({ page }) => {
   await expect(page.locator(".save-state")).toHaveText("Saved");
 });
 
-test("typing Creature turns power and toughness on, and a filled one stays when the type goes", async ({ page }) => {
+test("typing Creature turns power and toughness on; taking it away takes them off, and putting it back brings back what was typed", async ({ page }) => {
   await newCard(page);
   const box = page.locator(".preview .mtg-pt");
   await typeLine(page, "Instant");
@@ -160,10 +160,12 @@ test("typing Creature turns power and toughness on, and a filled one stays when 
   await fillStat(page, "2/2");
   await expect(box).toHaveText("2/2");
   await typeLine(page, "Artifact");
-  await expect(box, "a stat that was filled in is never taken away").toHaveText("2/2");
+  await expect(box, "no longer a creature, so no power and toughness").toHaveCount(0);
+  await typeLine(page, "Creature");
+  await expect(box, "what was typed comes back with the type").toHaveText("2/2");
 });
 
-test("a stat nobody filled in goes with its type", async ({ page }) => {
+test("a stat goes with its type, whether or not it was filled in", async ({ page }) => {
   await newCard(page);
   const box = page.locator(".preview .mtg-pt");
   await typeLine(page, "Creature");

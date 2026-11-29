@@ -490,3 +490,59 @@ test("the tools are together under the card, and the frame is a dialog", async (
   await page.reload();
   await expect(page.locator(".preview .mtg-card")).toHaveClass(/frame-r/);
 });
+
+test("the art control is unseen until the pointer is on the art, then it says what it does", async ({ page }) => {
+  await createSet(page);
+  await addCard(page);
+  const control = page.locator(".preview .card-art-control");
+  await expect(control).toHaveCSS("color", "rgba(0, 0, 0, 0)");
+  await expect(control).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await page.locator(".preview .card-art-zone").hover();
+  await expect(control).not.toHaveCSS("color", "rgba(0, 0, 0, 0)");
+  await expect(control).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  // It is the whole art box, so pressing anywhere on the art opens it.
+  const [art, press] = [(await page.locator(".preview .mtg-art").boundingBox())!, (await control.boundingBox())!];
+  expect(press.width).toBeGreaterThanOrEqual(art.width - 1);
+  expect(press.height).toBeGreaterThanOrEqual(art.height - 1);
+  await control.click();
+  await expect(page.getByRole("dialog", { name: "Card art" })).toBeVisible();
+});
+
+test("a legendary card wears a crown that rises out of its frame, and others do not", async ({ page }) => {
+  await createSet(page);
+  await addCard(page);
+  const name = page.locator(".preview .mtg-name");
+  const crown = (selector: string) => name.evaluate((el, pseudo) => {
+    const style = getComputedStyle(el, pseudo);
+    return { content: style.content, height: Number.parseFloat(style.height), top: Number.parseFloat(style.top) };
+  }, selector);
+  expect((await crown("::after")).content, "a plain card has no crown").toBe("none");
+  await typeLine(page, "Legendary Creature — Elf");
+  const width = (await page.locator(".preview .mtg-card").boundingBox())!.width;
+  const [outline, body] = [await crown("::before"), await crown("::after")];
+  expect(body.height, "tall enough to read as a crown").toBeGreaterThan(width * 0.05);
+  expect(body.top, "standing up out of the name plate").toBeLessThan(-width * 0.05);
+  expect(outline.height, "with an outline behind it").toBeGreaterThan(body.height);
+  await expect(name, "a keyline round the plate").toHaveCSS("outline-style", "solid");
+});
+
+test("the type suggestions sit right under the type line, and follow it as the page scrolls", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 700 });
+  await createSet(page);
+  await addCard(page);
+  await typeLine(page, "Creature");
+  await page.locator('.preview input[name="type_sub"]').pressSequentially("zombi");
+  const list = page.locator(".type-popup:popover-open");
+  await expect(list).toBeVisible();
+  const gap = async () => {
+    const [plate, open] = [(await page.locator(".preview .mtg-type").boundingBox())!, (await list.boundingBox())!];
+    return { left: open.x - plate.x, below: open.y - (plate.y + plate.height) };
+  };
+  const first = await gap();
+  expect(Math.abs(first.left), "lined up with the plate").toBeLessThan(2);
+  expect(first.below, "just under it").toBeGreaterThanOrEqual(0);
+  expect(first.below).toBeLessThan(12);
+  await page.evaluate(() => window.scrollBy(0, 60));
+  await expect.poll(async () => Math.abs((await gap()).below - first.below), { message: "it moves with the card" }).toBeLessThan(2);
+  expect(Math.abs((await gap()).left - first.left)).toBeLessThan(2);
+});

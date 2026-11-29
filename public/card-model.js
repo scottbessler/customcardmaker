@@ -64,36 +64,51 @@ export function fitTemplate(card, template) {
 export const needsHalf = (template) => template?.requires.includes("half") ?? false;
 export const namedTemplate = (face) => allTemplates().find((template) => template.id === face.template);
 
+const STATS = ["power_toughness", "loyalty", "defense"];
+// A planeswalker's loyalty and a battle's defense are only drawn by their own layouts.
+const STAT_LAYOUT = { loyalty: "planeswalker", defense: "battle" };
+
 /**
- * The face with a new type line, and with the features that type calls for: typing Creature (or
- * Vehicle) gives it power and toughness, Planeswalker loyalty, Battle defense, and Land takes the
- * mana cost away; there is no other way to choose a card's fields. Only what the line has just
- * gained or lost changes anything, a stat that was filled in is never taken away, and a feature
- * the card's template needs or cannot draw is left as the template has it.
+ * The face with a new type line, and with the features that type calls for: a card has power and
+ * toughness while its line says Creature (or Vehicle), loyalty while it says Planeswalker, defense
+ * while it says Battle, and no mana cost while it says Land; nothing else picks a card's fields.
+ * Taking a type away takes its stat off, and putting it back brings back what was typed in it
+ * (`stash` holds what was taken off, so changing a line a word at a time loses nothing). A feature
+ * the template needs or cannot draw is left as the template has it, and a type that gains loyalty or
+ * defense moves a card wearing a plain look to the layout that draws it (and back when it goes).
  */
-export function withTypeLine(face, typeLine) {
-  const template = namedTemplate(face);
-  const [was, now] = [featuresFor(face.type_line ?? ""), featuresFor(typeLine)];
+export function withTypeLine(face, typeLine, stash = {}) {
   const fieldsOf = (id) => choices.features.find((feature) => feature.id === id)?.fields ?? [];
-  const filled = (id) => fieldsOf(id).some(({ key }) => String(face[key] ?? "").trim());
+  const [was, now] = [featuresFor(face.type_line ?? ""), featuresFor(typeLine)];
+  const next = { ...face, type_line: typeLine };
   let features = [...face.features];
-  for (const gained of now.filter((id) => !was.includes(id))) {
-    if (!features.includes(gained) && !template?.excludes.includes(gained)) features.push(gained);
+  let template = namedTemplate(face);
+  const drop = (id) => {
+    features = features.filter((have) => have !== id);
+    for (const { key } of fieldsOf(id)) if (String(next[key] ?? "").trim()) stash[key] = next[key];
+  };
+  const add = (id) => {
+    if (features.includes(id)) return;
+    features.push(id);
+    for (const { key } of fieldsOf(id)) if (stash[key] && !next[key]) next[key] = stash[key];
+  };
+  // A layout that was only there for a type that has gone goes back to the plain look.
+  for (const id of STATS) {
+    if (STAT_LAYOUT[id] && was.includes(id) && !now.includes(id) && template?.id === STAT_LAYOUT[id]) {
+      next.template = "";
+      template = undefined;
+    }
   }
-  for (const lost of was.filter((id) => !now.includes(id))) {
-    if (!template?.requires.includes(lost) && !filled(lost)) features = features.filter((have) => have !== lost);
+  for (const id of STATS) {
+    if (now.includes(id) && !template?.excludes.includes(id)) add(id);
+    else if (!now.includes(id) && was.includes(id) && !template?.requires.includes(id)) drop(id);
   }
-  if (isLand(typeLine) && !isLand(face.type_line ?? "") && !template?.requires.includes("cost") && !filled("cost")) {
-    features = features.filter((id) => id !== "cost");
-  }
-  features = choices.features.map(({ id }) => id).filter((id) => features.includes(id));
-  const next = { ...face, type_line: typeLine, features };
-  // A planeswalker's loyalty and a battle's defense are only drawn by their own layouts, so the type
-  // that gains one moves a card still wearing a plain look to it.
-  const layout = { loyalty: "planeswalker", defense: "battle" };
-  const moved = now.find((id) => !was.includes(id) && layout[id]);
-  const current = namedTemplate(face);
-  const plain = !current || isLook(current) || Object.values(layout).includes(current.id);
-  if (moved && plain) return fitTemplate(next, allTemplates().find(({ id }) => id === layout[moved]));
+  const [landed, left] = [isLand(typeLine) && !isLand(face.type_line ?? ""), !isLand(typeLine) && isLand(face.type_line ?? "")];
+  if (landed && !template?.requires.includes("cost")) drop("cost");
+  else if (left && !template?.excludes.includes("cost")) add("cost");
+  next.features = choices.features.map(({ id }) => id).filter((id) => features.includes(id));
+  const moved = now.find((id) => !was.includes(id) && STAT_LAYOUT[id]);
+  const plain = !template || isLook(template) || Object.values(STAT_LAYOUT).includes(template.id);
+  if (moved && plain) return fitTemplate(next, allTemplates().find(({ id }) => id === STAT_LAYOUT[moved]));
   return next;
 }
