@@ -36,22 +36,47 @@ test.describe("the standard look", () => {
   });
 
   test("text stays legible on every plate and text box", async ({ page }) => {
-    // The card's ink against the solid tint each piece of text sits on. The
-    // plates are gradients over that tint, so the tint is the floor.
-    const pairs = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>(".frame-sample")].flatMap((sample) =>
-        [
-          ["name", ".mtg-title", ".mtg-name"],
-          ["type", ".mtg-type span", ".mtg-type"],
-          ["rules", ".mtg-rules p", ".mtg-box"],
-        ].flatMap(([part, text, ground]) => {
+    // The card's ink against the picture each piece of text sits on: the average of the part of the
+    // frame's texture its plate shows, read off the picture itself.
+    const pairs = await page.evaluate(async () => {
+      const canvases = new Map<string, Promise<CanvasRenderingContext2D>>();
+      const texture = (url: string) => {
+        if (!canvases.has(url)) {
+          canvases.set(url, (async () => {
+            const image = new Image();
+            image.src = url;
+            await image.decode();
+            const canvas = document.createElement("canvas");
+            canvas.width = image.naturalWidth;
+            canvas.height = image.naturalHeight;
+            const context = canvas.getContext("2d", { willReadFrequently: true })!;
+            context.drawImage(image, 0, 0);
+            return context;
+          })());
+        }
+        return canvases.get(url)!;
+      };
+      const rows: { label: string; ink: string; ground: string }[] = [];
+      for (const sample of document.querySelectorAll<HTMLElement>(".frame-sample")) {
+        const frame = sample.querySelector(".mtg-frame")!.getBoundingClientRect();
+        const url = getComputedStyle(sample.querySelector(".mtg-card")!).getPropertyValue("--nx-text").match(/url\(["']?([^"')]+)/)![1];
+        const context = await texture(url); // eslint-disable-line no-await-in-loop
+        const scale = context.canvas.width / frame.width;
+        for (const [part, text, ground] of [["name", ".mtg-title", ".mtg-name"], ["type", ".mtg-type span", ".mtg-type"], ["rules", ".mtg-rules p", ".mtg-box"]]) {
           const ink = sample.querySelector(text);
           const plate = sample.querySelector(ground);
-          if (!ink || !plate) return [];
-          return [{ label: `${part} on the ${sample.dataset.frame} frame`, ink: getComputedStyle(ink).color, ground: getComputedStyle(plate).backgroundColor }];
-        }),
-      ),
-    );
+          if (!ink || !plate) continue;
+          const box = plate.getBoundingClientRect();
+          const [x, y, w, h] = [(box.x - frame.x) * scale, (box.y - frame.y) * scale, box.width * scale, box.height * scale].map(Math.round);
+          const data = context.getImageData(x, y, Math.max(1, w), Math.max(1, h)).data;
+          const sum = [0, 0, 0];
+          for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c += 1) sum[c] += data[i + c];
+          const n = data.length / 4;
+          rows.push({ label: `${part} on the ${sample.dataset.frame} frame`, ink: getComputedStyle(ink).color, ground: `rgb(${sum.map((v) => Math.round(v / n)).join(",")})` });
+        }
+      }
+      return rows;
+    });
     expect(pairs.length).toBeGreaterThanOrEqual(FRAMES.length * 3 - 1);
     for (const { label, ink, ground } of pairs) {
       expect(contrast(ink, ground), label).toBeGreaterThanOrEqual(7);

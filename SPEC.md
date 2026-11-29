@@ -90,9 +90,15 @@ nothing about real Magic cards.
   warns before applying a change that removes a face or half. The editor
   shows a colour chip for each frame colour plus Auto, in the Frame dialog. An unknown template or frame is a
   400. The gallery draws a public set with its default. (`src/card.rs`, `public/card-face.js`)
-- **R15.** Rules text starts at the top of its box and flavor text sits at the bottom of it. Native frames use layered
-  texture and highlights. Legendary on a card of several colours (the gold frame) makes the rails and the name, type and power/toughness plates bevelled gold, keeping a colour as an edge (a fringe on the rails, a line round each plate), with curved horns rising over the name plate on every legendary card, in the card's own colour. One colour or none keeps its own frame and plates. Plates are raised in every frame: a keyline, a lit top and left edge, a shaded bottom and right, a shadow on the frame under them. Enchantment a luminous frame,
-  Artifact brushed metal with rivets in the corners and plates cut from it. Treatments combine and follow the card type line
+- **R15.** Rules text starts at the top of its box and flavor text sits at the bottom of it. The Basic look is
+  drawn from pictures of a printed frame (`public/frames/nexus-v1/`, with where they came from and the rights in
+  `NEXUS-ASSETS.md`): the metal border and its art window, the coloured pins round the plates and text box, the
+  texture that fills them, the legendary crown and the power/toughness plate. There is one set per frame colour
+  (white, blue, black, red, green, gold, colorless, artifact, land) and, for a card of exactly two colours, the
+  pins, texture and crown of that pair, which run from one colour to the other. The template places its parts on
+  those pictures (`modern.xml`); each plate and the text box is a window onto the texture, so the tint runs across
+  the card. A legendary card wears the crown over its name plate and down the rails. The other layouts keep a drawn
+  look (textures, bevels, an artifact's rivets, an enchantment's glow). Treatments combine and follow the card type line
   independently of frame colour. Set settings choose a rarity-coloured mark
   shared by the editor and public gallery. A custom monochrome SVG overrides
   the preset until removed. Only static SVG shapes are accepted. The SVG

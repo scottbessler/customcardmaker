@@ -2,7 +2,7 @@ import { html, useLayoutEffect, useRef, useState } from "/public/vendor/htm-prea
 import { artBackground, artUrl } from "/public/art.js";
 import { Popup, TextToolbar, useFieldHelp } from "/public/field-help.js";
 import { Mana } from "/public/mana.js";
-import { abilities, chapters, costSymbols, formatted, frameOf, reminders, rulesSize, tokenize } from "/public/frame.js";
+import { abilities, chapters, costSymbols, formatted, frameFiles, frameOf, reminders, rulesSize, tokenize } from "/public/frame.js";
 import { SEPARATOR_PATTERN, buildTypeLine, featuresFor, kindOf, parseTypeLine, suggestTypes, withWord } from "/public/types.js";
 import { resolveTemplate } from "/public/templates.js";
 
@@ -48,6 +48,14 @@ function Chapters({ text }) {
  * One printed card. Its size is its container's: every measurement inside is
  * in container-width units, so it renders the same at any scale.
  */
+/** The bitmap parts of a frame (see NEXUS-ASSETS.md), handed to the stylesheet as custom properties. */
+const PICTURES = "/public/frames/nexus-v1/";
+function framePictures(card, frame) {
+  const { base, pair } = frameFiles(card, frame);
+  const url = (kind, name) => `url(${PICTURES}${kind}-${name}.webp)`;
+  return `--nx-border:${url("border", base)};--nx-pins:${url("pins", pair)};--nx-text:${url("text", pair)};--nx-crown:${url("crown", pair)};--nx-pt:${url("pt", base)}`;
+}
+
 /**
  * Where a template puts an element, in card-width units from the frame's own corner.
  * An element with no w/h (a <stat> that is as big as its value) is anchored by its
@@ -56,7 +64,7 @@ function Chapters({ text }) {
 const place = ({ x, y, w, h }) =>
   w == null || h == null
     ? `position:absolute;right:calc(100cqw - var(--fx) - ${x}cqw);bottom:calc(var(--card-h) - var(--fb) - ${y}cqw);left:auto;top:auto`
-    : `position:absolute;left:calc(${x}cqw - var(--fx));--part-top:calc(${y}cqw - var(--fy));top:var(--part-top);width:${w}cqw;height:${h}cqw;right:auto;bottom:auto`;
+    : `position:absolute;left:calc(${x}cqw - var(--fx));--part-left:calc(${x}cqw - var(--fx));--part-top:calc(${y}cqw - var(--fy));top:var(--part-top);width:${w}cqw;height:${h}cqw;right:auto;bottom:auto`;
 
 /** The rules text, read the way a template says (plain, as a planeswalker's abilities, a saga's chapters). */
 function Rules({ card, as }) {
@@ -365,7 +373,7 @@ export function CardFace({ card: whole, flipped = false, template = "modern", co
     data-orientation=${layout.orientation}
     data-face=${whole.back ? (turned ? "back" : "front") : undefined}
     class=${`mtg-card tpl-${look} lay-${layout.id} frame-${frame} rarity-${card.rarity}${treatments}${whole.back ? " has-back" : ""}${scan ? " art-card" : ""}${scan && card.keep_printed_text ? " art-card-plain" : ""}${selected ? " selected" : ""}`}
-    style=${scan ? `background-image:url(${artUrl(card.art)})` : undefined}
+    style=${scan ? `background-image:url(${artUrl(card.art)})` : framePictures(card, frame)}
     aria-label=${label}
     aria-pressed=${onClick ? String(selected) : undefined}
     onClick=${onClick}

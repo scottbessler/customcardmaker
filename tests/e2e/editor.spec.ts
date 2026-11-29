@@ -523,32 +523,32 @@ test("the art control is unseen until the pointer is on the art, then it says wh
   await expect(page.getByRole("dialog", { name: "Card art" })).toBeVisible();
 });
 
-test("a legendary card is gold and wears horns that rise out of its frame, and others do not", async ({ page }) => {
+test("a legendary card wears a crown that rises out of its frame, and others do not", async ({ page }) => {
   await createSet(page);
   await addCard(page);
-  const name = page.locator(".preview .mtg-name");
-  const crown = (selector: string) => name.evaluate((el, pseudo) => {
-    const style = getComputedStyle(el, pseudo);
-    return { content: style.content, height: Number.parseFloat(style.height), top: Number.parseFloat(style.top) };
-  }, selector);
-  expect((await crown("::after")).content, "a plain card has no crown").toBe("none");
+  const frameEl = page.locator(".preview .mtg-frame");
+  const crown = () => frameEl.evaluate((el) => {
+    const style = getComputedStyle(el, "::before");
+    return { content: style.content, image: style.backgroundImage, height: Number.parseFloat(style.height), top: Number.parseFloat(style.top) };
+  });
+  expect((await crown()).content, "a plain card has no crown").toBe("none");
   await typeLine(page, "Legendary Creature — Elf");
   const width = (await page.locator(".preview .mtg-card").boundingBox())!.width;
-  const [outline, body] = [await crown("::before"), await crown("::after")];
-  expect(body.height, "tall enough to read as a crown").toBeGreaterThan(width * 0.05);
-  expect(body.top, "standing up out of the name plate").toBeLessThan(-width * 0.05);
-  expect(outline.height, "with an outline behind it").toBeGreaterThan(body.height);
-  const gold = () => name.evaluate((el) => {
-    const [r, , b] = getComputedStyle(el).backgroundColor.match(/\d+(\.\d+)?/g)!.map(Number);
-    return r - b;
-  });
+  const risen = await crown();
+  expect(risen.image, "the crown is a picture of one").toMatch(/crown-/);
+  expect(risen.top, "standing up out of the frame, over its border").toBeLessThan(-width * 0.03);
+  expect(risen.height, "over the name plate and down the rails").toBeGreaterThan(width * 0.3);
+  const card = page.locator(".preview .mtg-card");
+  const frame = () => card.evaluate((el) => el.getAttribute("style") ?? "");
   await fillField(page, "mana_cost", "{R}");
-  await expect(page.locator(".preview .mtg-card")).toHaveClass(/frame-r/);
-  const red = await gold();
+  await expect(card).toHaveClass(/frame-r/);
+  expect(await frame(), "one colour keeps its own parts").toContain("pins-red.webp");
   await fillField(page, "mana_cost", "{W}{U}");
-  await expect(page.locator(".preview .mtg-card")).toHaveClass(/frame-gold/);
-  expect(await gold(), "several colours make the plates gold").toBeGreaterThan(60);
-  expect(red, "one colour keeps its own").toBeLessThan(await gold());
+  await expect(card).toHaveClass(/frame-gold/);
+  const parts = await frame();
+  expect(parts, "two colours are the gold border").toContain("border-gold.webp");
+  expect(parts, "with the pins that run from one colour to the other").toContain("pins-white-blue.webp");
+  expect(parts).toContain("crown-white-blue.webp");
 });
 
 test("the type suggestions sit right under the type line, and follow it as the page scrolls", async ({ page }) => {
