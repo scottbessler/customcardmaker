@@ -172,3 +172,22 @@ export function featuresFor(typeLine) {
 
 /** Whether the type line says Land, which has no mana cost. */
 export const isLand = (typeLine) => parseTypeLine(typeLine).types.includes("Land");
+
+/**
+ * Gentle notes on a face that is valid but probably unfinished: a creature with no creature
+ * type, a spell with no cost, a spell that does nothing. They never block anything.
+ */
+export function advice(face) {
+  const typeLine = String(face.type_line ?? "").trim();
+  if (!typeLine) return [];
+  const { types, subtypes } = parseTypeLine(typeLine);
+  const notes = [];
+  if (types.includes("Creature") && !subtypes.length) notes.push("A creature usually has a creature type after the dash, like Creature — Elf.");
+  if ((face.features ?? []).includes("cost") && !isLand(typeLine) && !String(face.mana_cost ?? "").trim()) {
+    notes.push("No mana cost, so this can't be cast the usual way.");
+  }
+  if (!String(face.rules_text ?? "").trim() && !String(face.flavor_text ?? "").trim() && !types.includes("Creature") && !types.includes("Land")) {
+    notes.push("No rules text: nothing happens when this is played.");
+  }
+  return notes;
+}

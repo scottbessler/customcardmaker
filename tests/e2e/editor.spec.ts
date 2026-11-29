@@ -227,6 +227,21 @@ test("the bar under the text bolds, italicises and underlines, and adds a dash a
   await expect(line).not.toContainText("[b]");
 });
 
+test("Ctrl+B, Ctrl+I and Ctrl+U format the selected text, and are the same as the buttons", async ({ page }) => {
+  await createSet(page);
+  await addCard(page);
+  const rules = await openField(page, "rules_text");
+  await rules.fill("Flying and haste");
+  await rules.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(0, 6));
+  await rules.press("Control+b");
+  await expect(rules).toHaveValue("[b]Flying[/b] and haste");
+  await rules.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(el.value.length - 5, el.value.length));
+  await rules.press("Control+i");
+  await rules.press("Control+u");
+  await expect(rules).toHaveValue("[b]Flying[/b] and [i]haste[/i][u][/u]");
+  await expect(rules, "the shortcut does not leave the field").toBeFocused();
+});
+
 test("the reminder-text picker puts a keyword and its reminder in the rules", async ({ page }) => {
   await createSet(page);
   await addCard(page);

@@ -1,4 +1,4 @@
-import { html, useLayoutEffect, useRef, useState } from "/public/vendor/htm-preact.js";
+import { html, useEffect, useLayoutEffect, useRef, useState } from "/public/vendor/htm-preact.js";
 import { bracedCost, symbolGroups, symbolsMatching } from "/public/frame.js";
 import { Mana } from "/public/mana.js";
 import { remindersMatching } from "/public/reminders.js";
@@ -244,6 +244,19 @@ function ReminderPicker({ el, anchor, onDone }) {
  */
 export function TextToolbar({ el, rules, onSymbols }) {
   const [picking, setPicking] = useState(false);
+  // Ctrl or Cmd with B, I or U wraps what is selected, as in any text editor.
+  useEffect(() => {
+    if (!el) return undefined;
+    const keys = { b: "b", i: "i", u: "u" };
+    const onKey = (event) => {
+      const tag = keys[event.key.toLowerCase()];
+      if (!tag || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      wrap(el, tag);
+    };
+    el.addEventListener("keydown", onKey);
+    return () => el.removeEventListener("keydown", onKey);
+  }, [el]);
   if (!el) return null;
   const button = (label, title, run, extra = {}) => html`<button type="button" class=${`text-tool tool-${extra.id ?? label}`} title=${title}
     aria-label=${title} onMouseDown=${prevent} onClick=${run}>${label}</button>`;
@@ -252,9 +265,9 @@ export function TextToolbar({ el, rules, onSymbols }) {
   const under = el.closest(".mtg-box") ?? el;
   return html`<${Popup} anchor=${under} open=${true} class="text-toolbar" label="Text formatting">
     <div class="text-tools" role="toolbar" aria-label="Text formatting">
-      ${button("B", "Bold", () => wrap(el, "b"), { id: "b" })}
-      ${button("I", "Italic", () => wrap(el, "i"), { id: "i" })}
-      ${button("U", "Underline", () => wrap(el, "u"), { id: "u" })}
+      ${button("B", "Bold (Ctrl+B)", () => wrap(el, "b"), { id: "b" })}
+      ${button("I", "Italic (Ctrl+I)", () => wrap(el, "i"), { id: "i" })}
+      ${button("U", "Underline (Ctrl+U)", () => wrap(el, "u"), { id: "u" })}
       ${button("—", "Em dash", () => type(el, "—"), { id: "dash" })}
       ${button("•", "Bullet", () => type(el, "•"), { id: "bullet" })}
       ${rules ? button("{ }", "Symbols", () => onSymbols(el), { id: "symbols" }) : null}
