@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import { registerUser } from "./session";
-import { chooseTemplate, toSet, typeLine, fillField, fillStat, fillStatField } from "./cards";
+import { chooseTemplate, expectEditor, toSet, typeLine, fillField, fillStat, fillStatField } from "./cards";
 
 test("planeswalker abilities, saga chapters and reminder text are read from the rules text", async ({ page }) => {
   await page.goto("/");
@@ -46,6 +46,7 @@ test("reminder text is printed in italics, and the rest is not", async ({ page }
   await expect(page.locator("h1")).toBeVisible();
   await page.click(".add-card");
   await page.getByRole("button", { name: "Start editing" }).click();
+  await expectEditor(page);
   await fillField(page, "rules_text", "Flying (It can only be blocked by creatures with flying or reach.)");
   const reminder = page.locator(".preview .mtg-rules .reminder");
   await expect(reminder).toHaveText("It can only be blocked by creatures with flying or reach.");
