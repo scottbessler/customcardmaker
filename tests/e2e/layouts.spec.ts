@@ -166,7 +166,7 @@ test("a standard card is split the way a real one is", async ({ page }) => {
   await expect(page.locator(".look-option")).toHaveCount(7);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await toSet(page);
-  await expect(page.locator('select[name="default-template"] option')).toHaveText(["Modern"]);
+  await expect(page.locator('select[name="default-template"] option')).toHaveText(["Basic"]);
 });
 
 test("a creature planeswalker draws both stats without overlapping badges or footer text", async ({ page }) => {
