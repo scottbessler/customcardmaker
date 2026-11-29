@@ -99,7 +99,10 @@ nothing about real Magic cards.
   edge, and a band of the frame's material round the name plate. An enchantment's frame has stars in it and a
   vehicle's is copper, with a copper power/toughness plate. Tokens, the textless token and the game marker keep their
   own look. Treatments combine and follow the card type line
-  independently of frame colour. Set settings choose a rarity-coloured mark
+  independently of frame colour. Set settings choose a rarity-coloured mark from a grid of every symbol (filterable by name): four plain
+  shapes or one of about 120 icons (`public/set-icons/`, game-icons.net, CC BY 3.0, credited under the grid); an
+  icon is the rarity colour cut to its shape, with a black edge round it as on a printed card. The server accepts
+  only those ids (`src/sets.rs`). The mark is
   shared by the editor and public gallery. A custom monochrome SVG overrides
   the preset until removed. Only static SVG shapes are accepted. The SVG
   supplies the silhouette and the card supplies the rarity colour. Modern native rules box ends

@@ -34,6 +34,14 @@ button.mtg-card{cursor:pointer}
 .rarity-rare .mtg-pip{background:var(--rarity-rare)}
 .rarity-mythic .mtg-pip{background:var(--rarity-mythic)}
 .mtg-pip[data-symbol=custom]{border-radius:0;box-shadow:none;mask-position:center;mask-repeat:no-repeat;mask-size:contain}
+/* An icon from the library: the rarity colour cut to the icon's shape (on a child, so the pip itself can draw the
+   black edge round it that a printed set symbol has). */
+.mtg-pip.pip-icon{position:relative;border-radius:0;background:none;box-shadow:none;width:5.2cqw;height:5.2cqw;filter:drop-shadow(0 0 .22cqw var(--card-border)) drop-shadow(0 0 .1cqw var(--card-border))}
+.mtg-pip.pip-icon::before{content:"";position:absolute;inset:0;background:var(--rarity-common);-webkit-mask:var(--set-icon) center/contain no-repeat;mask:var(--set-icon) center/contain no-repeat}
+.rarity-uncommon .mtg-pip.pip-icon::before{background:var(--rarity-uncommon)}
+.rarity-rare .mtg-pip.pip-icon::before{background:var(--rarity-rare)}
+.rarity-mythic .mtg-pip.pip-icon::before{background:var(--rarity-mythic)}
+.mtg-card[data-orientation=landscape] .mtg-pip.pip-icon{width:3.1cqw;height:3.1cqw}
 .mtg-pip[data-symbol=diamond]{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 .mtg-pip[data-symbol=shield]{clip-path:polygon(8% 0,92% 0,85% 69%,50% 100%,15% 69%)}
 .mtg-pip[data-symbol=star]{clip-path:polygon(50% 0,62% 35%,100% 38%,70% 62%,79% 100%,50% 78%,21% 100%,30% 62%,0 38%,38% 35%)}

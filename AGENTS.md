@@ -79,6 +79,9 @@ Toolchain: Rust 1.90+ (edition 2024), bun 1.3.13, node 22 — see `.mise.toml`.
 - Card frames are generated, not pictures: each colour's frame is a grey-scale material (noise in an SVG
   filter, the `--tex-*` properties in `04-cards.css`) blended into its colour tokens, and the plates, rim and
   power/toughness plate are CSS. Nothing in `public/` is a copy of someone else's frame artwork; keep it that way.
+- Set symbols are four CSS shapes, an icon from the library in `public/set-icons/` (game-icons.net, CC BY 3.0:
+  `SET-ICONS-LICENSE.md`; `scripts/set_icons.py` builds it, and `src/sets.rs` reads its `index.json` for the
+  ids a set may choose), or the set's own uploaded SVG. Keep the credit in the picker if the library changes.
 - Mana and tap symbols come from the vendored Mana font
   (`public/vendor/mana-v1-18-0.*`, licence notes in `MANA-LICENSE.md`). Its CSS
   is vendored as-is, so it is exempt from the raw-colour check. `SYMBOL_KEYS` in

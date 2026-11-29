@@ -172,7 +172,7 @@ test("set settings change the symbol on editor and public cards", async ({ page,
   await registerUser(page);
   const set = await setWithCards(page, "Set symbol", ["Ash"]);
   await page.goto(`/sets/${set.id}`);
-  await page.getByLabel("Set symbol").selectOption("shield");
+  await page.getByRole("radio", { name: "Shield", exact: true }).check();
   await expect(page.locator(".card-grid .mtg-pip")).toHaveAttribute("data-symbol", "shield");
   await page.request.patch(`/api/sets/${set.id}`, { data: { public: true } });
   await page.reload();
@@ -188,11 +188,42 @@ test("set settings change the symbol on editor and public cards", async ({ page,
   await close();
 });
 
+test("a set symbol can be any of about a hundred icons, found by name and drawn in the rarity colour", async ({ page, browser }) => {
+  await registerUser(page);
+  const set = await setWithCards(page, "Icon symbol", ["Ash"]);
+  await page.goto(`/sets/${set.id}`);
+  const choices = page.getByRole("radiogroup", { name: "Set symbol" }).getByRole("radio");
+  expect(await choices.count(), "the shapes and the icon library").toBeGreaterThanOrEqual(100);
+  await page.getByLabel("Filter symbols").fill("drag");
+  await expect(choices).toHaveCount(2);
+  await page.getByRole("radio", { name: "Dragon", exact: true }).check();
+  await expect(page.locator(".symbol-current")).toHaveText("Dragon");
+  const pip = page.locator(".card-grid .mtg-pip");
+  await expect(pip).toHaveAttribute("data-symbol", "dragon-head");
+  // The icon is the shape the rarity colour is cut to, and its picture loads.
+  const cut = await pip.evaluate((node) => {
+    const style = getComputedStyle(node, "::before");
+    return { mask: style.maskImage, colour: style.backgroundColor };
+  });
+  expect(cut.mask).toContain("/public/set-icons/dragon-head.svg");
+  const loaded = await page.evaluate(async () => (await fetch("/public/set-icons/dragon-head.svg")).headers.get("content-type"));
+  expect(loaded).toContain("svg");
+  // It is saved, and others see it too.
+  await page.reload();
+  await expect(pip).toHaveAttribute("data-symbol", "dragon-head");
+  await page.request.patch(`/api/sets/${set.id}`, { data: { public: true } });
+  const { visitor, close } = await stranger(browser, page);
+  await visitor.goto(`/gallery/${set.id}`);
+  await expect(visitor.locator(".public-card .mtg-pip")).toHaveAttribute("data-symbol", "dragon-head");
+  await close();
+  expect((await page.request.patch(`/api/sets/${set.id}`, { data: { symbol: "not-an-icon" } })).status()).toBe(400);
+});
+
 test("custom set symbols persist, render publicly, and can be removed", async ({ page, browser }) => {
   await registerUser(page);
   const set = await setWithCards(page, "Custom symbol", ["Ash"]);
   await page.goto(`/sets/${set.id}`);
-  await page.getByLabel("Set symbol").selectOption("shield");
+  await page.getByRole("radio", { name: "Shield", exact: true }).check();
   const pip = page.locator(".card-grid .mtg-pip");
   await expect(pip).toHaveAttribute("data-symbol", "shield");
   const rarityColour = await pip.evaluate((node) => getComputedStyle(node).backgroundColor);

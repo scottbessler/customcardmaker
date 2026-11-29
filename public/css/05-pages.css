@@ -219,6 +219,23 @@
 .tint-chip{display:inline-block;width:1rem;height:1rem;aspect-ratio:1;border-radius:50%;background:linear-gradient(135deg,var(--hi),var(--lo));box-shadow:none;flex:none}
 .default-look{display:flex;flex-direction:row;align-items:center;gap:var(--space-8);margin-top:var(--space-12)}
 .symbol-upload{flex-wrap:wrap}
+/* The set symbol picker: a grid of every symbol, drawn in the gold the UI picks things out in. */
+.symbol-picker{display:grid;gap:var(--space-8);min-width:0;margin:0;padding:0;border:0}
+.symbol-picker legend{padding:0;margin-bottom:var(--space-4)}
+.symbol-filter{width:min(100%,18rem)}
+.symbol-credit{margin:0;font-size:var(--text-small)}
+.symbol-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:var(--space-4);max-height:14rem;overflow:auto;padding:var(--space-4);border:1px solid var(--line-1);border-radius:var(--radius-control)}
+.symbol-choice{position:relative;display:grid;place-items:center;aspect-ratio:1;border:1px solid transparent;border-radius:var(--radius-control);cursor:pointer}
+.symbol-choice:hover{border-color:var(--line-2)}
+.symbol-choice.is-chosen{border-color:var(--gold-hi);background:color-mix(in srgb,var(--gold-hi) 16%,transparent)}
+.symbol-choice:has(input:focus-visible){outline:2px solid var(--gold-hi);outline-offset:1px}
+.symbol-choice input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.symbol-swatch{display:block;width:28px;height:28px;background:var(--text);pointer-events:none}
+.swatch-icon{-webkit-mask:var(--set-icon) center/contain no-repeat;mask:var(--set-icon) center/contain no-repeat}
+.swatch-shape{width:22px;height:22px;border-radius:50%}
+.swatch-shape[data-symbol=diamond]{border-radius:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.swatch-shape[data-symbol=shield]{border-radius:0;clip-path:polygon(8% 0,92% 0,85% 69%,50% 100%,15% 69%)}
+.swatch-shape[data-symbol=star]{border-radius:0;clip-path:polygon(50% 0,62% 35%,100% 38%,70% 62%,79% 100%,50% 78%,21% 100%,30% 62%,0 38%,38% 35%)}
 .symbol-upload input{max-width:100%}
 
 /* Double-faced cards: Front / Back tabs above the form, and a Flip under a card. */
