@@ -538,11 +538,17 @@ test("a legendary card is gold and wears horns that rise out of its frame, and o
   expect(body.height, "tall enough to read as a crown").toBeGreaterThan(width * 0.05);
   expect(body.top, "standing up out of the name plate").toBeLessThan(-width * 0.05);
   expect(outline.height, "with an outline behind it").toBeGreaterThan(body.height);
-  const gold = await name.evaluate((el) => {
+  const gold = () => name.evaluate((el) => {
     const [r, , b] = getComputedStyle(el).backgroundColor.match(/\d+(\.\d+)?/g)!.map(Number);
     return r - b;
   });
-  expect(gold, "the plates are gold, with the card's colour kept as an edge").toBeGreaterThan(60);
+  await fillField(page, "mana_cost", "{R}");
+  await expect(page.locator(".preview .mtg-card")).toHaveClass(/frame-r/);
+  const red = await gold();
+  await fillField(page, "mana_cost", "{W}{U}");
+  await expect(page.locator(".preview .mtg-card")).toHaveClass(/frame-gold/);
+  expect(await gold(), "several colours make the plates gold").toBeGreaterThan(60);
+  expect(red, "one colour keeps its own").toBeLessThan(await gold());
 });
 
 test("the type suggestions sit right under the type line, and follow it as the page scrolls", async ({ page }) => {

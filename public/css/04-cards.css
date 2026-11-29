@@ -169,11 +169,11 @@ button.mtg-card{cursor:pointer}
 .mtg-card:not(.art-card) .mtg-art{
   box-shadow:0 0 0 .33cqw var(--card-border),0 0 0 .62cqw color-mix(in srgb,var(--hi) 65%,var(--lo));
 }
-/* A legendary card is gold. Printed ones keep the card's colour only as an edge (a fringe on the outside of the rails, a
+/* A legendary card of several colours is gold. Printed ones keep the card's colour only as an edge (a fringe on the outside of the rails, a
    line round each plate, the horns above the name) and make the rest, the rails and all the plates, bevelled gold.
    `--accent-*` is the card's colour, kept before the frame's own `--hi`/`--lo` are turned to gold for everything inside it. */
 .treatment-legendary:not(.art-card){--accent-hi:var(--hi);--accent-lo:var(--lo)}
-.treatment-legendary:not(.art-card) .mtg-frame{
+.treatment-legendary.frame-gold:not(.art-card) .mtg-frame{
   --hi:var(--frame-gold-hi);--lo:var(--frame-gold-lo);
   --plate-lit:color-mix(in srgb,var(--white) 82%,transparent);
   --plate-dim:color-mix(in srgb,var(--lo) 60%,transparent);
@@ -182,8 +182,8 @@ button.mtg-card{cursor:pointer}
     linear-gradient(180deg,color-mix(in srgb,var(--hi) 55%,var(--white)),var(--hi) 42%,color-mix(in srgb,var(--lo) 80%,var(--hi)) 100%);
   box-shadow:inset 0 0 0 .3cqw var(--card-border),inset 0 0 0 1cqw var(--accent-lo),inset 0 0 0 1.28cqw var(--card-border);
 }
-.treatment-legendary:not(.art-card) .mtg-box{box-shadow:inset 0 0 0 .24cqw var(--card-border),inset 0 0 3.4cqw color-mix(in srgb,var(--accent-lo) 40%,transparent)}
-.treatment-legendary:not(.art-card) :is(.mtg-name,.mtg-type,.mtg-pt){
+.treatment-legendary.frame-gold:not(.art-card) .mtg-box{box-shadow:inset 0 0 0 .24cqw var(--card-border),inset 0 0 3.4cqw color-mix(in srgb,var(--accent-lo) 40%,transparent)}
+.treatment-legendary.frame-gold:not(.art-card) :is(.mtg-name,.mtg-type,.mtg-pt){
   background-image:var(--gold-face);background-size:100% 100%;background-color:var(--hi);
 }
 /* The horns over the name: the card's colour rising at both corners and dipping to a small crest in the middle, a
@@ -199,6 +199,9 @@ button.mtg-card{cursor:pointer}
 }
 .treatment-legendary:not(.art-card) .mtg-name:not([data-part-face=half])::after{
   top:-5.5cqw;left:-1.9cqw;width:calc(100% + 3.8cqw);height:6.2cqw;
+  background:linear-gradient(90deg,var(--lo),var(--hi) 16%,color-mix(in srgb,var(--hi) 60%,var(--white)) 50%,var(--hi) 84%,var(--lo));
+}
+.treatment-legendary.frame-gold:not(.art-card) .mtg-name:not([data-part-face=half])::after{
   background:linear-gradient(90deg,var(--accent-lo),var(--accent-hi) 14%,var(--frame-gold-hi) 34%,var(--frame-gold-lo) 50%,var(--frame-gold-hi) 66%,var(--accent-hi) 86%,var(--accent-lo));
 }
 .treatment-enchantment{
