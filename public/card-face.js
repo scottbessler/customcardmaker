@@ -17,7 +17,7 @@ const styled = (segment, children) =>
 
 function Line({ text }) {
   return html`<p>${formatted(text).map((segment) => styled(segment, reminders(segment.text).map((part) =>
-    part.reminder ? html`<i class="reminder">${tokens(part.text)}</i>` : tokens(part.text))))}</p>`;
+    part.reminder ? html`<i class="reminder">(${tokens(part.text)})</i>` : tokens(part.text))))}</p>`;
 }
 
 /** A planeswalker's abilities: a loyalty cost beside each line. */

@@ -49,7 +49,7 @@ test("reminder text is printed in italics, and the rest is not", async ({ page }
   await expectEditor(page);
   await fillField(page, "rules_text", "Flying (It can only be blocked by creatures with flying or reach.)");
   const reminder = page.locator(".preview .mtg-rules .reminder");
-  await expect(reminder).toHaveText("It can only be blocked by creatures with flying or reach.");
+  await expect(reminder, "printed with its parentheses, as on a card").toHaveText("(It can only be blocked by creatures with flying or reach.)");
   await expect(reminder).toHaveCSS("font-style", "italic");
   await expect(page.locator(".preview .mtg-rules p")).toHaveCSS("font-style", "normal");
 });
