@@ -100,7 +100,10 @@ nothing about real Magic cards.
   (`modern.xml`); each plate and the text box is a window onto the tint, so it runs across the card. A legendary
   card wears the crown over its name plate and down the rails. A vehicle, an enchantment (the Nyx frame), a devoid
   card and a double-faced card each have a border of their own, and a vehicle a copper rim and power/toughness
-  plate. The other layouts keep a drawn look (textures, bevels, an artifact's rivets, an enchantment's glow). Treatments combine and follow the card type line
+  plate. Every other layout with plates, a text box and an art window (planeswalker, saga, battle, adventure, aftermath,
+  omen, prepared, split, fuse, semi-split, landscape) has the same plates, rim and power/toughness plate, drawn to
+  its template's places, on a frame generated here (a grey-scale noise material from an SVG filter, blended into the
+  frame's colour) instead of the pictures. Tokens, the textless token and the game marker keep their own look. Treatments combine and follow the card type line
   independently of frame colour. Set settings choose a rarity-coloured mark
   shared by the editor and public gallery. A custom monochrome SVG overrides
   the preset until removed. Only static SVG shapes are accepted. The SVG

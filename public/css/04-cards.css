@@ -353,8 +353,8 @@ textarea.card-inline{display:block;flex:none;resize:none;overflow:hidden;height:
    power/toughness plate. The rim is `--pin-a` to `--pin-b` (the same colour for one frame; from one colour to the
    other for a card of two), and is placed where the pictures put their art window, so the template places the
    parts by them (`modern.xml`). Whole-card pictures and the other layouts keep the older drawn look above. */
-.mtg-card.lay-modern:not(.art-card){
-  --fx:3.833cqw;--fy:3.833cqw;--fb:10.5cqw;
+.mtg-card.lay-modern:not(.art-card){--fx:3.833cqw;--fy:3.833cqw;--fb:10.5cqw}
+.mtg-card:not(.art-card){
   --rim:linear-gradient(90deg,var(--pin-a) 40%,var(--pin-b) 60%);
   --lit:color-mix(in srgb,var(--white) 72%,transparent);--shade:color-mix(in srgb,var(--card-border) 34%,transparent);
   --bevel:inset 0 .4cqw .25cqw -.05cqw var(--lit),inset .25cqw 0 .2cqw -.05cqw color-mix(in srgb,var(--white) 40%,transparent),inset 0 -.5cqw .35cqw -.1cqw var(--shade),inset -.25cqw 0 .2cqw -.1cqw color-mix(in srgb,var(--card-border) 20%,transparent);
@@ -412,3 +412,62 @@ textarea.card-inline{display:block;flex:none;resize:none;overflow:hidden;height:
 .mtg-card.lay-modern:not(.art-card) .mtg-pt:has(.card-inline){padding:0 2cqw}
 .mtg-card.lay-modern.nx-vehicle:not(.art-card) .mtg-pt{--face:var(--pin-vehicle);color:var(--white)}
 .mtg-type span.type-fields{overflow:visible}
+
+/* ---- The other layouts: a frame generated here, the same plates --------------------------------------------------
+   Every layout that has plates, a text box and an art window gets the Basic look's plates, rim and power/toughness
+   plate (they are drawn to whatever place the template gives). Without the pictures' own art window the frame is
+   generated: a grey-scale material (noise in an SVG filter, below) blended into the frame's colour. The
+   Basic look keeps the pictures until these are good enough to replace them. */
+.mtg-card{
+  --tex-parchment:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='420'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.02 .026' numOctaves='5' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  1.1 1.1 1.1 0 -.45'/%3E%3C/filter%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23g%29' opacity='.3'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23f%29'/%3E%3C/svg%3E");
+  --tex-water:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='420'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='turbulence' baseFrequency='.01 .045' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='gamma' amplitude='1.6' exponent='1.8'/%3E%3CfeFuncG type='gamma' amplitude='1.6' exponent='1.8'/%3E%3CfeFuncB type='gamma' amplitude='1.6' exponent='1.8'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23f%29'/%3E%3C/svg%3E");
+  --tex-lava:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='420'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='turbulence' baseFrequency='.03' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='discrete' tableValues='0 .2 .55 1 .3'/%3E%3CfeFuncG type='discrete' tableValues='0 .2 .55 1 .3'/%3E%3CfeFuncB type='discrete' tableValues='0 .2 .55 1 .3'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23f%29'/%3E%3C/svg%3E");
+  --tex-foil:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='420'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035' numOctaves='4' seed='2' stitchTiles='stitch' result='n'/%3E%3CfeSpecularLighting in='n' surfaceScale='5' specularConstant='1.1' specularExponent='22' result='s'%3E%3CfeDistantLight azimuth='235' elevation='50'/%3E%3C/feSpecularLighting%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23f%29'/%3E%3C/svg%3E");
+  --tex-stone:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='420'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.08' numOctaves='5' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='gamma' amplitude='1.3' exponent='2.2'/%3E%3CfeFuncG type='gamma' amplitude='1.3' exponent='2.2'/%3E%3CfeFuncB type='gamma' amplitude='1.3' exponent='2.2'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23f%29'/%3E%3C/svg%3E");
+  --tex-rock:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='420'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='turbulence' baseFrequency='.045' numOctaves='4' seed='6' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.5' intercept='-.2'/%3E%3CfeFuncG type='linear' slope='1.5' intercept='-.2'/%3E%3CfeFuncB type='linear' slope='1.5' intercept='-.2'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23f%29'/%3E%3C/svg%3E");
+}
+.mtg-card.frame-w{--mat:var(--tex-parchment);--blend:multiply}
+.mtg-card.frame-u{--mat:var(--tex-water);--blend:overlay}
+.mtg-card.frame-b{--mat:var(--tex-stone);--blend:overlay}
+.mtg-card.frame-r{--mat:var(--tex-lava);--blend:overlay}
+.mtg-card.frame-g{--mat:var(--tex-stone);--blend:soft-light}
+.mtg-card.frame-gold{--mat:var(--tex-foil);--blend:overlay}
+.mtg-card.frame-artifact{--mat:var(--tex-foil);--blend:soft-light}
+.mtg-card.frame-land{--mat:var(--tex-rock);--blend:overlay}
+.mtg-card.frame-colorless{--mat:var(--tex-rock);--blend:soft-light}
+.mtg-card:not(.art-card,.lay-modern,.lay-token,.lay-textless-token,.lay-game-marker){
+  --rail:1.1cqw;--rim-w:.7cqw;
+}
+.mtg-card[data-orientation=landscape]:not(.art-card){--rail:.6cqw;--rim-w:.4cqw}
+.mtg-card:not(.art-card,.lay-modern,.lay-token,.lay-textless-token,.lay-game-marker) .mtg-frame{
+  background:var(--mat) 0 0/70cqw 98cqw,linear-gradient(125deg,var(--hi),var(--lo));
+  background-blend-mode:var(--blend),normal;
+  box-shadow:inset 0 0 0 .3cqw var(--card-border),inset 0 0 1.4cqw color-mix(in srgb,var(--card-border) 35%,transparent);
+}
+:is(.mtg-name,.mtg-type) .mtg-title{position:relative}
+.mtg-card:not(.art-card,.lay-modern,.lay-token,.lay-textless-token,.lay-game-marker) :is(.mtg-name,.mtg-type){
+  box-sizing:border-box;border:var(--rim-w) solid transparent;
+  background:
+    linear-gradient(180deg,color-mix(in srgb,var(--white) 46%,transparent),transparent 42%,color-mix(in srgb,var(--card-border) 14%,transparent)) border-box padding-box,
+    url(../textures/paper-grain-v1.webp) 0 0/40cqw 40cqw repeat border-box padding-box,
+    linear-gradient(var(--box),var(--box)) border-box padding-box,
+    var(--rim) border-box;
+  box-shadow:var(--bevel),0 0 0 .22cqw var(--card-border),0 .4cqw .45cqw .15cqw var(--shadow-40);
+}
+.mtg-card:not(.art-card,.lay-modern,.lay-token,.lay-textless-token,.lay-game-marker) .mtg-box{
+  box-sizing:border-box;border:solid transparent;border-width:0 var(--rail) calc(var(--rail) * .6);border-image:var(--rim) 1;
+  background:url(../textures/paper-grain-v1.webp) 0 0/40cqw 40cqw repeat border-box padding-box,linear-gradient(var(--box),var(--box)) border-box padding-box;
+  box-shadow:none;
+}
+.mtg-card:not(.art-card,.lay-modern,.lay-token,.lay-textless-token,.lay-game-marker) .mtg-art{
+  box-sizing:border-box;border:solid transparent;border-width:0 var(--rail);border-image:var(--rim) 1;box-shadow:none;
+}
+.mtg-card:not(.art-card,.lay-modern,.lay-token,.lay-textless-token,.lay-game-marker) .mtg-pt{
+  --face:color-mix(in srgb,var(--pin-a) 22%,var(--white));
+  box-sizing:border-box;border:.8cqw solid transparent;border-radius:2cqw;
+  background:
+    linear-gradient(180deg,color-mix(in srgb,var(--white) 46%,transparent),transparent 45%,color-mix(in srgb,var(--card-border) 14%,transparent)) border-box padding-box,
+    linear-gradient(var(--face),var(--face)) border-box padding-box,
+    var(--rim) border-box;
+  box-shadow:var(--bevel),0 0 0 .28cqw var(--card-border),0 .6cqw .6cqw .25cqw var(--shadow-40);
+}

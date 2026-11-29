@@ -22,7 +22,7 @@ const BY_COLOUR = [
   { features: ["cost", "power_toughness"], name: "Void Wanderer", mana_cost: "{6}", type_line: "Creature — Eldrazi", rarity: "mythic", rules_text: "Trample", power_toughness: "6/6", artist: "A. Painter" },
 ].map(withDefaults);
 
-// `?layouts=1` shows one card of each layout instead of one per frame colour.
+// `?layouts=1` shows one card of each layout instead of one per frame colour; with `?templates=1`, `&cost={2}{R}` picks the colour the samples are.
 const LAYOUTS = [
   { name: "Munchkin, Soft-Feathered Owl", mana_cost: "{2}{W}{W}{W}", type_line: "Legendary Planeswalker — Bird", features: ["cost", "loyalty"], loyalty: "4", rarity: "mythic", rules_text: "+1: Add {B}{B}\n0: Draw a card\n\u22127: Create five 2/2 white Owl Soldier tokens with haste, draw a card, add {W}{W}", artist: "A. Painter" },
   { name: "Mermiac, Ridge-Watcher", mana_cost: "{W}{U}{B}{R}{G}", type_line: "Legendary Planeswalker — Mermiac", features: ["cost", "loyalty"], loyalty: "5", rarity: "mythic", rules_text: "+2: Draw a card, then scry 1\n0: Create two 0/1 Myr artifact creature tokens\n-6: Create a copy of each Myr you control.\n: Mermiac can be your commander.", artist: "A. Painter" },
@@ -47,7 +47,7 @@ function cardFor(template) {
     rarity: "common",
     template: template.id,
   });
-  if (has.has("cost")) card.mana_cost = "{1}{W}";
+  if (has.has("cost")) card.mana_cost = query.get("cost") || "{1}{W}";
   if (has.has("power_toughness")) card.power_toughness = "2/2";
   if (has.has("loyalty")) card.loyalty = "4";
   if (has.has("defense")) card.defense = "5";
