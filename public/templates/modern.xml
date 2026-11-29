@@ -5,15 +5,15 @@
      part looks. The P/T badge has no size of its own: it is as big as its value, anchored by
      its bottom-right corner. -->
 <template id="modern" label="Basic" frame="modern">
-  <plate role="name" x="5.8" y="6.7" w="88.2" h="8.2">
+  <plate role="name" x="4.8" y="5.8" w="90" h="9.7">
     <field name="name"/>
     <field name="mana_cost"/>
   </plate>
-  <art x="7.5" y="15.5" w="85.5" h="62.5"/>
-  <plate role="type" x="5.8" y="78.7" w="88.2" h="7.7">
+  <art x="6" y="15.5" w="87.5" h="62.5"/>
+  <plate role="type" x="4.8" y="77.8" w="90" h="9.2">
     <field name="type_line"/>
   </plate>
-  <box x="8" y="87" w="83.7" h="39.8">
+  <box x="6" y="87" w="87.5" h="42.2">
     <field name="rules_text"/>
     <field name="flavor_text"/>
   </box>

@@ -53,7 +53,8 @@ const PICTURES = "/public/frames/nexus-v1/";
 function framePictures(card, frame, doubleFaced) {
   const parts = frameFiles(card, frame, { doubleFaced });
   const url = (kind) => `url(${PICTURES}${kind}-${parts[kind]}.webp)`;
-  return ["border", "pins", "twins", "text", "crown", "pt"].map((kind) => `--nx-${kind}:${url(kind)}`).join(";");
+  const [left, right] = parts.rim;
+  return `--nx-border:${url("border")};--nx-text:${url("text")};--nx-crown:${url("crown")};--pin-a:var(--pin-${left});--pin-b:var(--pin-${right})`;
 }
 
 /**
@@ -372,7 +373,7 @@ export function CardFace({ card: whole, flipped = false, template = "modern", co
   return html`<${Tag}
     data-orientation=${layout.orientation}
     data-face=${whole.back ? (turned ? "back" : "front") : undefined}
-    class=${`mtg-card tpl-${look} lay-${layout.id} frame-${frame} rarity-${card.rarity}${treatments}${whole.back ? " has-back" : ""}${scan ? " art-card" : ""}${!scan && frameFiles(card, frame).pt === "vehicle" ? " nx-vehicle" : ""}${scan && card.keep_printed_text ? " art-card-plain" : ""}${selected ? " selected" : ""}`}
+    class=${`mtg-card tpl-${look} lay-${layout.id} frame-${frame} rarity-${card.rarity}${treatments}${whole.back ? " has-back" : ""}${scan ? " art-card" : ""}${!scan && frameFiles(card, frame).vehicle ? " nx-vehicle" : ""}${scan && card.keep_printed_text ? " art-card-plain" : ""}${selected ? " selected" : ""}`}
     style=${scan ? `background-image:url(${artUrl(card.art)})` : framePictures(card, frame, Boolean(whole.back))}
     aria-label=${label}
     aria-pressed=${onClick ? String(selected) : undefined}

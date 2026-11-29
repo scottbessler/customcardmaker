@@ -346,18 +346,22 @@ textarea.card-inline{display:block;flex:none;resize:none;overflow:hidden;height:
 .fmt-i{font-style:italic}
 .fmt-u{text-decoration:underline}
 
-/* ---- The standard look, from bitmap frame parts ---------------------------------------------------------------
-   `public/frames/nexus-v1/` holds the parts of a printed frame as pictures (NEXUS-ASSETS.md says where they come
-   from): the metal border with its art window, the coloured pins round the plates and text box, the tinted
-   texture that fills them, the legendary crown and the power/toughness plate. They are drawn to this template's
-   places (`modern.xml`), so the frame is the border and pins on the frame element, the crown laid over them, and
-   each plate and the text box a window onto the texture, offset by where it stands so the tint runs across the
-   card as it does on a printed one. The parts are handed in as `--nx-*` by `card-face.js`. Whole-card pictures and
-   the other layouts keep the drawn look above. */
-.mtg-card.lay-modern:not(.art-card){--fx:3.833cqw;--fy:3.833cqw;--fb:10.5cqw}
+/* ---- The standard look --------------------------------------------------------------------------------------
+   The metal (the border with its art window, the tint the plates and text box show, and the legendary crown) are
+   pictures, `public/frames/nexus-v1/` (NEXUS-ASSETS.md says where they are from), handed in by `card-face.js` as
+   `--nx-*`. Everything else is drawn here: the plates, the rim of colour round them and down the rails, the
+   power/toughness plate. The rim is `--pin-a` to `--pin-b` (the same colour for one frame; from one colour to the
+   other for a card of two), and is placed where the pictures put their art window, so the template places the
+   parts by them (`modern.xml`). Whole-card pictures and the other layouts keep the older drawn look above. */
+.mtg-card.lay-modern:not(.art-card){
+  --fx:3.833cqw;--fy:3.833cqw;--fb:10.5cqw;
+  --rim:linear-gradient(90deg,var(--pin-a) 40%,var(--pin-b) 60%);
+  --lit:color-mix(in srgb,var(--white) 72%,transparent);--shade:color-mix(in srgb,var(--card-border) 34%,transparent);
+  --bevel:inset 0 .4cqw .25cqw -.05cqw var(--lit),inset .25cqw 0 .2cqw -.05cqw color-mix(in srgb,var(--white) 40%,transparent),inset 0 -.5cqw .35cqw -.1cqw var(--shade),inset -.25cqw 0 .2cqw -.1cqw color-mix(in srgb,var(--card-border) 20%,transparent);
+}
 .mtg-card.lay-modern:not(.art-card) .mtg-frame{
   inset:var(--fy) var(--fx) var(--fb);border-radius:0;box-shadow:none;
-  background:var(--nx-pins) 0 0/100% 100% no-repeat,linear-gradient(var(--card-border),var(--card-border)) 50% 100%/13cqw 2.6cqw no-repeat,var(--nx-border) 0 0/100% 100% no-repeat;
+  background:linear-gradient(var(--card-border),var(--card-border)) 50% 100%/13cqw 2.6cqw no-repeat,var(--nx-border) 0 0/100% 100% no-repeat;
 }
 .mtg-card.lay-modern:not(.art-card) .mtg-frame::before{content:none}
 .mtg-card.lay-modern.treatment-legendary:not(.art-card) .mtg-frame::before{
@@ -365,26 +369,44 @@ textarea.card-inline{display:block;flex:none;resize:none;overflow:hidden;height:
   left:calc(-1 * var(--fx));top:calc(-1 * var(--fy));width:100cqw;height:41.667cqw;
   background:var(--nx-crown) 0 0/100% 100% no-repeat;border-radius:0;
 }
+/* Where a plate or the text box stands, the part of the tint that is under it on the whole card. */
 .mtg-card.lay-modern:not(.art-card) :is(.mtg-name,.mtg-type,.mtg-box){
   --offset:calc(-1 * var(--part-left)) calc(-1 * var(--part-top))/92.333cqw 125.667cqw no-repeat;
-  box-shadow:none;box-sizing:border-box;
+  box-sizing:border-box;
 }
-/* The plates are the pictures of them (a bevelled bar on the pins), the text box a window onto the tint. */
-.mtg-card.lay-modern:not(.art-card) :is(.mtg-name,.mtg-type){background:var(--nx-twins) var(--offset);border:0;border-radius:1.6cqw;padding:0 2.6cqw}
-.mtg-card.lay-modern:not(.art-card) .mtg-box{background:var(--nx-text) var(--offset);background-origin:border-box;background-clip:padding-box}
+/* A plate: the tint under a sheen, in a rim of colour, raised off the frame by a keyline and a shadow. */
+.mtg-card.lay-modern:not(.art-card) :is(.mtg-name,.mtg-type){
+  border:1cqw solid transparent;border-radius:3cqw;padding:0 1.8cqw;
+  background:
+    linear-gradient(180deg,color-mix(in srgb,var(--white) 46%,transparent),transparent 42%,color-mix(in srgb,var(--card-border) 14%,transparent)) border-box padding-box,
+    var(--nx-text) var(--offset) border-box padding-box,
+    var(--rim) border-box;
+  box-shadow:var(--bevel),0 0 0 .28cqw var(--card-border),0 .5cqw .55cqw .2cqw var(--shadow-40);
+}
+/* The art window and the text box have the rim down their sides (the box under it too). */
+.mtg-card.lay-modern:not(.art-card) .mtg-art{box-shadow:none;border-radius:0;border:solid transparent;border-width:0 2cqw;border-image:var(--rim) 1}
+.mtg-card.lay-modern:not(.art-card) .mtg-box{
+  border:solid transparent;border-width:0 2cqw 1cqw;border-image:var(--rim) 1;border-radius:0;padding:2.2cqw 2.6cqw;max-height:none;
+  background:var(--nx-text) var(--offset) border-box padding-box;
+  /* The notch under it where a printed card has its mark. */
+  -webkit-mask:radial-gradient(ellipse 6cqw 2.5cqw at 50% 100%,transparent 96%,var(--card-border) 100%);
+  mask:radial-gradient(ellipse 6cqw 2.5cqw at 50% 100%,transparent 96%,var(--card-border) 100%);
+}
 .mtg-card.lay-modern:not(.art-card) :is(.mtg-name,.mtg-type,.mtg-box):not(.is-editing){outline:none}
-.mtg-card.lay-modern:not(.art-card) .mtg-foot{right:22cqw}
-/* A double-faced card's plate has a notch on its left for the marker, which stands in it. */
-.mtg-card.lay-modern.has-back:not(.art-card) .mtg-name{padding-left:11.2cqw}
-.mtg-card.lay-modern.has-back:not(.art-card) .mtg-dfc{position:absolute;left:2.4cqw;top:50%;margin:0;translate:0 -50%}
-.mtg-card.lay-modern:not(.art-card) .mtg-box{border:0;border-radius:0 0 .8cqw .8cqw;padding:2.2cqw 2.6cqw;max-height:none}
 .mtg-card.lay-modern:not(.art-card) :is(.mtg-name,.mtg-type,.mtg-box)::before,
 .mtg-card.lay-modern:not(.art-card) :is(.mtg-name,.mtg-type,.mtg-box)::after{content:none}
-.mtg-card.lay-modern:not(.art-card) .mtg-art{box-shadow:none;border-radius:0}
+.mtg-card.lay-modern:not(.art-card) .mtg-foot{right:22cqw;bottom:-7cqw}
+/* The power/toughness plate: a face in the frame's colour, in the same rim. */
 .mtg-card.lay-modern:not(.art-card) .mtg-pt{
-  min-width:18.8cqw;min-height:11.2cqw;padding:0 2cqw;border-radius:0;box-shadow:none;
-  display:flex;align-items:center;justify-content:center;
-  background:var(--nx-pt) 0 0/100% 100% no-repeat;font-size:5.6cqw;
+  --face:color-mix(in srgb,var(--pin-a) 22%,var(--white));
+  min-width:18.8cqw;min-height:11.2cqw;box-sizing:border-box;padding:0 1.8cqw;
+  border:1cqw solid transparent;border-radius:2.4cqw;
+  display:flex;align-items:center;justify-content:center;font-size:5.6cqw;
+  background:
+    linear-gradient(180deg,color-mix(in srgb,var(--white) 46%,transparent),transparent 45%,color-mix(in srgb,var(--card-border) 14%,transparent)) border-box padding-box,
+    linear-gradient(var(--face),var(--face)) border-box padding-box,
+    var(--rim) border-box;
+  box-shadow:var(--bevel),0 0 0 .3cqw var(--card-border),0 .7cqw .7cqw .3cqw var(--shadow-40);
 }
 .mtg-card.lay-modern:not(.art-card) .mtg-pt:has(.card-inline){padding:0 2cqw}
-.mtg-card.nx-vehicle .mtg-pt{color:var(--white)}
+.mtg-card.lay-modern.nx-vehicle:not(.art-card) .mtg-pt{--face:var(--pin-vehicle);color:var(--white)}

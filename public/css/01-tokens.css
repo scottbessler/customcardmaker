@@ -35,6 +35,8 @@
   --frame-artifact-hi:#bac5cd;--frame-artifact-lo:#66788a;--box-artifact:#dce2e8;
   --frame-land-hi:#cbb487;--frame-land-lo:#7b653c;--box-land:#e8dcc2;
   --frame-colorless-hi:#cbc5bc;--frame-colorless-lo:#776f65;--box-colorless:#e9e6e1;
+  /* The coloured rim round a plate, down the rails and under the text box: one per frame (a card of two colours runs from one to the other). */
+  --pin-white:#fcfeff;--pin-blue:#0075be;--pin-black:#272624;--pin-red:#f14633;--pin-green:#216f41;--pin-gold:#f6d262;--pin-colorless:#9a9a9a;--pin-artifact:#f6f7f5;--pin-land:#a49485;--pin-vehicle:#8a4f24;
   --art-placeholder:#524a7a;
   --rarity-common:#1a1a1a;--rarity-uncommon:#a9bcc8;--rarity-rare:#d6b04a;--rarity-mythic:#e0623a;
 }

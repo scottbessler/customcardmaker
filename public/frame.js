@@ -83,14 +83,9 @@ export function frameFiles(card, frame, { doubleFaced = false } = {}) {
   const devoid = /\bdevoid\b/i.test(card.rules_text ?? "");
   const vehicle = /\bvehicle\b/i.test(line);
   const border = devoid ? `devoid-${base}` : vehicle ? "vehicle" : /\benchantment\b/i.test(line) ? `nyx-${base}` : doubleFaced ? `dfc-${base}` : base;
-  return {
-    border,
-    pins: pair,
-    text: pair,
-    crown: pair,
-    twins: devoid ? `devoid-${base}` : doubleFaced ? `dfc-${base}` : base,
-    pt: vehicle ? "vehicle" : doubleFaced ? `dfc-${base}` : base,
-  };
+  // The rim colours (`--pin-*` tokens): the metal's, or from one to the other for a pair; a vehicle's is copper.
+  const [left, right = left] = vehicle ? ["vehicle"] : pair.split("-");
+  return { border, text: pair, crown: pair, vehicle, rim: [left, right] };
 }
 
 /** `{T}` and `{2}{G}` inside prose -> [{text}, {symbol}, ...]. */

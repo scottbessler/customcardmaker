@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Fetches the frame pictures in public/frames/nexus-v1/ from MTG Nexus and converts them.
+"""Fetches the frame pictures in public/frames/nexus-v1/ from MTG Nexus and converts them: the metal
+borders, the tint under the plates and text box, and the legendary crowns. (The plates, the rim of colour and
+the power/toughness plate are drawn in CSS, not taken from there.)
 
 These are not ours: NEXUS-ASSETS.md says where they come from and the rights in them. Run
 this to (re)build the directory; files that are already there are kept unless --force is given.
@@ -37,26 +39,19 @@ def plan():
     for c in COLORS:
         jobs += [
             (f"border-{c}", f"borders/{c}.jpg", "photo"),
-            (f"pt-{c}", f"pt/{c}.png", "whole"),
-            (f"twins-{c}", f"twins/{c}.png", "frame-lossless"),
-            # An enchantment's border is the Nyx one; a devoid card's is the devoid one, with its own plates.
+            # An enchantment's border is the Nyx one; a devoid card's is the devoid one; a double-faced card's its own.
             (f"border-nyx-{c}", f"borders/nyx/{c}.jpg", "photo"),
             (f"border-devoid-{c}", f"borders/devoid/{c}.jpg", "photo"),
-            (f"twins-devoid-{c}", f"twins/devoid/{c}.png", "frame-lossless"),
-            # A double-faced card's.
             (f"border-dfc-{c}", f"borders/dfc/{c}.jpg", "photo"),
-            (f"twins-dfc-{c}", f"twins/dfc/{c}.png", "frame-lossless"),
-            (f"pt-dfc-{c}", f"pt/dfc/{c}.png", "whole"),
         ]
     for c in COLORS + PAIRS:
         stem = c if c in COLORS else f"gold-{c}"
         jobs += [
-            (f"pins-{c}", f"pins/{stem}.png", "frame-lossless"),
             (f"text-{c}", f"textbox/textures/{stem}.jpg", "photo-frame"),
             (f"crown-{c}", f"extras/legendary/{stem}.png", "crown"),
         ]
-    # A vehicle's border and power/toughness plate are the same whatever its colour.
-    jobs += [("border-vehicle", "borders/vehicle.jpg", "photo"), ("pt-vehicle", "pt/vehicle.png", "whole")]
+    # A vehicle's border is the same whatever its colour.
+    jobs += [("border-vehicle", "borders/vehicle.jpg", "photo")]
     return jobs
 
 
