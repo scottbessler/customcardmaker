@@ -2,7 +2,7 @@ import { html, useLayoutEffect, useRef, useState } from "/public/vendor/htm-prea
 import { artBackground } from "/public/art.js";
 import { TextToolbar, useFieldHelp } from "/public/field-help.js";
 import { Mana } from "/public/mana.js";
-import { abilities, chapters, costSymbols, formatted, frameFiles, frameOf, reminders, rulesSize, tokenize } from "/public/frame.js";
+import { abilities, chapters, costSymbols, formatted, frameParts, frameOf, reminders, rulesSize, tokenize } from "/public/frame.js";
 import { SEPARATOR_PATTERN, buildTypeLine, featuresFor, kindOf, parseTypeLine, suggestTypes, withWord } from "/public/types.js";
 import { resolveTemplate } from "/public/templates.js";
 
@@ -48,13 +48,10 @@ function Chapters({ text }) {
  * One printed card. Its size is its container's: every measurement inside is
  * in container-width units, so it renders the same at any scale.
  */
-/** The bitmap parts of a frame (see NEXUS-ASSETS.md), handed to the stylesheet as custom properties. */
-const PICTURES = "/public/frames/nexus-v1/";
-function framePictures(card, frame, doubleFaced) {
-  const parts = frameFiles(card, frame, { doubleFaced });
-  const url = (kind) => `url(${PICTURES}${kind}-${parts[kind]}.webp)`;
-  const [left, right] = parts.rim;
-  return `--nx-border:${url("border")};--nx-text:${url("text")};--nx-crown:${url("crown")};--pin-a:var(--pin-${left});--pin-b:var(--pin-${right})`;
+/** The colours of a frame's rim and paper tint (see `frameParts`), handed to the stylesheet as custom properties. */
+function framePictures(card, frame) {
+  const { rim, box } = frameParts(card, frame);
+  return `--pin-a:var(--pin-${rim[0]});--pin-b:var(--pin-${rim[1]});--tint-a:var(--box-${box[0]});--tint-b:var(--box-${box[1]})`;
 }
 
 /**
@@ -377,8 +374,8 @@ export function CardFace({ card: whole, flipped = false, template = "modern", co
   return html`<${Tag}
     data-orientation=${layout.orientation}
     data-face=${whole.back ? (turned ? "back" : "front") : undefined}
-    class=${`mtg-card tpl-${look} lay-${layout.id} frame-${frame} rarity-${card.rarity}${treatments}${whole.back ? " has-back" : ""}${scan ? " art-card" : ""}${scan && card.art_zoom > 100 ? " art-zoomed" : ""}${!scan && frameFiles(card, frame).vehicle ? " nx-vehicle" : ""}${scan && card.keep_printed_text ? " art-card-plain" : ""}${selected ? " selected" : ""}`}
-    style=${scan ? artBackground(card) : framePictures(card, frame, Boolean(whole.back))}
+    class=${`mtg-card tpl-${look} lay-${layout.id} frame-${frame} rarity-${card.rarity}${treatments}${whole.back ? " has-back" : ""}${scan ? " art-card" : ""}${scan && card.art_zoom > 100 ? " art-zoomed" : ""}${!scan && frameParts(card, frame).vehicle ? " nx-vehicle" : ""}${scan && card.keep_printed_text ? " art-card-plain" : ""}${selected ? " selected" : ""}`}
+    style=${scan ? artBackground(card) : framePictures(card, frame)}
     aria-label=${label}
     aria-pressed=${onClick ? String(selected) : undefined}
     onClick=${onClick}

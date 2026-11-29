@@ -76,10 +76,9 @@ Toolchain: Rust 1.90+ (edition 2024), bun 1.3.13, node 22 — see `.mise.toml`.
   scrolls sideways) rather than recording numbers to diff.
 - The `chromium-mobile` project emulates an iPhone 15/16 Pro, safe-area insets
   included. Keep geometry tolerances tight.
-- The Basic look is bitmap frame parts in `public/frames/nexus-v1/`, copied from MTG Nexus at the owner's
-  direction. They are not ours and carry no licence we hold: `NEXUS-ASSETS.md` says where they are from, what
-  was done to them and how to take them out. Their places are the template's (`modern.xml`); change one and
-  the other together.
+- Card frames are generated, not pictures: each colour's frame is a grey-scale material (noise in an SVG
+  filter, the `--tex-*` properties in `04-cards.css`) blended into its colour tokens, and the plates, rim and
+  power/toughness plate are CSS. Nothing in `public/` is a copy of someone else's frame artwork; keep it that way.
 - Mana and tap symbols come from the vendored Mana font
   (`public/vendor/mana-v1-18-0.*`, licence notes in `MANA-LICENSE.md`). Its CSS
   is vendored as-is, so it is exempt from the raw-colour check. `SYMBOL_KEYS` in
